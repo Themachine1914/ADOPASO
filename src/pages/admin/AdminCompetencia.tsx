@@ -246,6 +246,8 @@ export function AdminCompetencia() {
                       <span className="typo-caption font-medium text-gold">A mano</span>
                     ) : clase.modoCaptura === 'en_vivo' ? (
                       <span className="typo-caption font-medium text-amber-300">En vivo</span>
+                    ) : clase.modoCaptura === 'resultados' ? (
+                      <span className="typo-caption font-medium text-gold">Resultados</span>
                     ) : null}
                     {!finalizada && porCerrar(clase) ? (
                       <button
@@ -262,12 +264,16 @@ export function AdminCompetencia() {
                         {clase.fase === 'inscripcion' ? 'Cerrar y numerar' : 'Numerar los nuevos'}
                       </button>
                     ) : null}
-                    {clase.modoCaptura === 'en_vivo' ? (
+                    {clase.modoCaptura === 'en_vivo' || clase.modoCaptura === 'resultados' ? (
                       <button
                         type="button"
                         disabled
                         className="typo-btn rounded-[10px] border border-border px-3 py-1.5 text-sm text-muted disabled:opacity-60"
-                        title="Esta categoría ya se está juzgando en vivo. No se puede capturar a mano."
+                        title={
+                          clase.modoCaptura === 'resultados'
+                            ? 'Esta categoría se está digitando como resultados.'
+                            : 'Esta categoría ya se está juzgando en vivo. No se puede capturar a mano.'
+                        }
                       >
                         Introducir datos manual
                       </button>
@@ -279,6 +285,17 @@ export function AdminCompetencia() {
                         Introducir datos manual
                       </Link>
                     )}
+                    {!clase.esGranCampeonato &&
+                    clase.modoCaptura !== 'en_vivo' &&
+                    clase.modoCaptura !== 'manual' &&
+                    (clase.fase === 'prepista' || clase.modoCaptura === 'resultados') ? (
+                      <Link
+                        to={`/admin/competencias/${competencia.id}/resultados/${clase.id}`}
+                        className="typo-btn rounded-[10px] border border-gold px-3 py-1.5 text-sm text-gold"
+                      >
+                        Digitar resultados
+                      </Link>
+                    ) : null}
                     <BotonFormularioDireccion
                       claseId={clase.id}
                       categoria={clase.categoria}

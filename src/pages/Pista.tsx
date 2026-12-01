@@ -253,8 +253,14 @@ function Sala({ codigo, onSalir }: { codigo: string; onSalir: () => void }) {
               <>
                 {enCurso ? (
                   <div className="mt-6">
-                    {estado.rol === 'prepista' ? <PrePista clase={enCurso} codigo={codigo} hacer={hacer} /> : null}
-                    {estado.rol === 'juez' ? <Juez clase={enCurso} estado={estado} codigo={codigo} hacer={hacer} /> : null}
+                    {enCurso.modoCaptura === 'resultados' ? (
+                      <AvisoResultados />
+                    ) : (
+                      <>
+                        {estado.rol === 'prepista' ? <PrePista clase={enCurso} codigo={codigo} hacer={hacer} /> : null}
+                        {estado.rol === 'juez' ? <Juez clase={enCurso} estado={estado} codigo={codigo} hacer={hacer} /> : null}
+                      </>
+                    )}
                   </div>
                 ) : (
                   <p className="typo-meta mt-8">
@@ -347,6 +353,14 @@ function AvisoCapturaManual() {
   return (
     <p className="typo-lead mt-6 rounded-[12px] border border-gold/40 bg-surface px-4 py-4">
       Esta categoría se está capturando a mano. Los puestos no pueden modificarla.
+    </p>
+  )
+}
+
+function AvisoResultados() {
+  return (
+    <p className="typo-lead mt-6 rounded-[12px] border border-gold/40 bg-surface px-4 py-4">
+      Esta categoría se está digitando después de la competencia. Los puestos no pueden modificarla.
     </p>
   )
 }
@@ -1095,6 +1109,7 @@ function Mesa({
     clase.fase === 'formato_a' ? 'formato_a' : clase.fase === 'votacion' ? 'votacion' : null
 
   if (clase.modoCaptura === 'manual') return <AvisoCapturaManual />
+  if (clase.modoCaptura === 'resultados') return <AvisoResultados />
 
   return (
     <div className="space-y-8">

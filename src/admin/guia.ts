@@ -383,13 +383,28 @@ export const GUIA: CategoriaGuia[] = [
         nota: 'Hacen falta el código de la mesa técnica y el de cada juez: con esos se guarda lo que anota cada puesto. Sin el código de un juez no se puede anotar su formato A ni su votación. Sacar a pista abre «Introducir datos manual»: jueces y mesa ya no pueden modificarla. La pre-pista sigue con los números y la asistencia. Si jueces o mesa ya empezaron en vivo, «Introducir datos manual» no se abre. «Cerrar y numerar» no elige el camino.',
       },
       {
+        pregunta: '¿Cómo digito los resultados si la competencia ya pasó?',
+        respuesta:
+          'La inscripción es la misma. Después de cerrar y numerar la categoría, pulse «Digitar resultados». Una persona anota la votación final de cada juez y, si hace falta, la excusa de un caballo inscrito. No hay pre-pista ni Formato A en este camino.',
+        pasos: [
+          'Inscriba los caballos como siempre y pulse «Cerrar y numerar».',
+          'Cree los códigos de la mesa técnica y de cada juez.',
+          'En la categoría pulse «Digitar resultados» y luego «Empezar».',
+          'Si un caballo quedó fuera, elija el motivo en «Excusar un inscrito».',
+          'Anote el 1.º al 5.º de cada juez y pulse «Finalizar» en su libreta.',
+          'Pulse «Cerrar categoría». El 1.º y el 2.º pasan solos al gran campeonato.',
+          'En Gran campeonato, «Anotar a mano» digita la votación de cada juez. Esa misma pantalla sirve durante la competencia y cuando ya pasó.',
+        ],
+        nota: 'Si la categoría ya se empezó en vivo o con el digitador y la pre-pista, «Digitar resultados» no se abre. En el gran campeonato no hay un tercer botón: no existe pre-pista, así que una sola persona digita en los dos momentos.',
+      },
+      {
         pregunta: '¿Cómo se juzga el gran campeonato?',
         respuesta:
           'El 1.º y el 2.º de cada grupo de 49 meses en adelante entran solos al cerrar su categoría. También entran performance, placer y bellas formas, con los grupos que ya tienen. Machos y hembras van en gran campeonatos distintos. No hay pre-pista ni Formato A: se va al recorrido individual y a la votación.',
         pasos: [
           'En el menú, debajo de «Competencias en vivo», abra «Gran campeonato». Ahí se ve quién ya clasificó y de qué categoría vino. La lista se actualiza sola al cerrar cada categoría.',
           'En vivo: la mesa técnica, en su pantalla, pulsa «Votar» cuando esa clase va a la pista. Los jueces eligen gran campeón, gran campeón reservado y primer a cuarto finalista. Quedan dos caballos sin premio.',
-          'A mano: en «Gran campeonato» pulse «Anotar a mano» y luego «Empezar». Una sola persona anota la libreta de cada juez y el cierre.',
+          'A mano: en «Gran campeonato» pulse «Anotar a mano» y luego «Empezar». Una sola persona anota la libreta de cada juez y el cierre. Esa misma pantalla sirve durante la competencia y cuando ya pasó.',
           'Gana la suma más baja. Gran campeón vale 1, reservado 2, primer finalista 3, segundo 4, tercero 5 y cuarto 6. Quien no fue votado cuenta como 7.',
           'Al sincronizar, esos premios valen 40, 30, 20, 15, 10 y 5 puntos, iguales para el caballo, el criador y el exhibidor. El gran campeón queda marcado como campeón.',
         ],

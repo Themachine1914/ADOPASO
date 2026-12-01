@@ -124,6 +124,17 @@ export function AdminCaptura() {
     return <Aviso id={id}>Esta categoría no tiene caballos inscritos, así que todavía no se puede capturar.</Aviso>
   }
 
+  if (clase.modoCaptura === 'resultados') {
+    return (
+      <div className="space-y-3">
+        <p className="typo-meta">Esta categoría se digita en «Digitar resultados», porque la competencia ya pasó.</p>
+        <Link to={`/admin/competencias/${id}/resultados/${clase.id}`} className="typo-meta font-medium text-gold underline">
+          Ir a digitar resultados
+        </Link>
+      </div>
+    )
+  }
+
   const enPista = estado.claseActiva === clase.id
   const estilo: EstiloJueces = estado.competencia.etiquetaJueces === 'letra' ? 'letra' : 'numero'
   const base: PasoBase = { clase, estado, estilo, mesa, codigos: codigosJuez, hacer }

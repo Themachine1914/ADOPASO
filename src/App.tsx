@@ -5,6 +5,7 @@ import { AdminCategoria } from './pages/admin/AdminCategoria'
 import { AdminCaptura } from './pages/admin/AdminCaptura'
 import { AdminCompetencia } from './pages/admin/AdminCompetencia'
 import { AdminCompetencias } from './pages/admin/AdminCompetencias'
+import { AdminResultados } from './pages/admin/AdminResultados'
 import { AdminSimulacion } from './pages/admin/AdminSimulacion'
 import { AdminGranCampeonato } from './pages/admin/AdminGranCampeonato'
 import { AdminGuia } from './pages/admin/AdminGuia'
@@ -50,6 +51,7 @@ export default function App() {
             <Route path="gran-campeonato" element={<AdminGranCampeonato />} />
             <Route path="competencias/:id" element={<AdminCompetencia />} />
             <Route path="competencias/:id/captura/:claseId" element={<AdminCaptura />} />
+            <Route path="competencias/:id/resultados/:claseId" element={<AdminResultados />} />
             <Route path="competencias/:id/simulacion" element={<AdminSimulacion />} />
             <Route path="juzgamiento" element={<AdminJuzgamiento />} />
             <Route path="juzgamiento/:id" element={<AdminJuzgamientoSala />} />
