@@ -123,7 +123,7 @@ export function AdminGranCampeonato() {
       <PageHeader
         eyebrow="En vivo"
         title="Gran campeonato"
-        description="El 1.º y el 2.º de cada categoría entran solos. Machos y hembras van aparte. Esta lista se actualiza sola."
+        description="El 1.º y el 2.º de cada categoría entran solos. Machos y hembras van aparte. Anotar a mano sirve durante la competencia y también cuando ya pasó: en los dos casos una persona digita la votación de cada juez."
         action={<AyudaGuia id="competencias-en-vivo" />}
       />
 

@@ -85,7 +85,7 @@ export interface Inscripcion {
 }
 
 /** manual: una persona captura la categoría. en_vivo: pre-pista, jueces y mesa. */
-export type ModoCaptura = 'manual' | 'en_vivo'
+export type ModoCaptura = 'manual' | 'en_vivo' | 'resultados'
 
 export interface ClaseCompetencia {
   id: string
@@ -1103,7 +1103,7 @@ function mensaje(error: { message: string }): Error {
 }
 
 function modoCapturaDe(valor: unknown): ModoCaptura | null {
-  return valor === 'manual' || valor === 'en_vivo' ? valor : null
+  return valor === 'manual' || valor === 'en_vivo' || valor === 'resultados' ? valor : null
 }
 
 export function limpiarCodigo(codigo: string): string {
@@ -1272,6 +1272,29 @@ export async function pistaLlevaFormatoA(codigo: string, claseId: string, lleva:
     p_clase: claseId,
     p_lleva: lleva,
     p_manual: manual,
+  })
+  if (error) throw mensaje(error)
+}
+
+export async function pistaAbrirResultados(codigo: string, claseId: string): Promise<void> {
+  const { error } = await supabase.rpc('acceso_abrir_resultados', {
+    p_codigo: codigo,
+    p_clase: claseId,
+  })
+  if (error) throw mensaje(error)
+}
+
+export async function pistaExcusarResultado(
+  codigo: string,
+  claseId: string,
+  numero: number,
+  motivo: Excusa | null,
+): Promise<void> {
+  const { error } = await supabase.rpc('acceso_excusar_resultado', {
+    p_codigo: codigo,
+    p_clase: claseId,
+    p_numero: numero,
+    p_motivo: motivo,
   })
   if (error) throw mensaje(error)
 }
