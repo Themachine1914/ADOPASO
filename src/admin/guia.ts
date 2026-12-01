@@ -232,9 +232,9 @@ export const GUIA: CategoriaGuia[] = [
         enlace: { to: '/admin/socios', label: 'Abrir Socios' },
       },
       {
-        pregunta: '¿Cuántos puntos lleva un criador, un propietario o un montador?',
+        pregunta: '¿Cuántos puntos lleva un criador, un expositor o un montador?',
         respuesta:
-          'En el sitio público: «Ranking» → pestaña «Criadores», «Propietarios», «Montadores» o «Jinetes y amazonas». Elija el año o una competencia. Toque un nombre para ver sus puntos competencia por competencia y año por año.',
+          'En el sitio público: «Ranking» → grupo «Personas», «Criadores», «Expositores», «Montadores» o «Jinetes y amazonas». En «Expositores» puede ver el general o una modalidad. Elija el año o una competencia. Toque un nombre para ver sus puntos competencia por competencia y año por año.',
         enlace: { to: '/ranking', label: 'Abrir el Ranking' },
       },
       {
@@ -406,7 +406,7 @@ export const GUIA: CategoriaGuia[] = [
           'Cuando la mesa técnica cierre todas las categorías, abra la competencia y baje a «Resultados».',
           'Revise cada categoría: puesto, número, caballo, propietario, criador, montador y puntos (1.º 10, 2.º 7 y 3.º 5). Lea los avisos: categorías sin cerrar, categorías sin ganador o premiados sin montador.',
           'Si todo está bien, pulse «Sincronizar con el ranking» y confirme.',
-          'Los resultados pasan a «Resultados» y al ranking público: caballos, propietarios, criadores y montadores. La competencia queda finalizada.',
+          'Los resultados pasan a «Resultados» y al ranking público: caballos, expositores, criadores y montadores. La competencia queda finalizada.',
         ],
         nota: 'Entran todos los que asistieron; los que no asistieron no cuentan. Si encuentra un error después, pulse «Deshacer sincronización», corrija y vuelva a sincronizar. Una competencia sincronizada no se puede eliminar, y una simulación nunca se sincroniza.',
       },
@@ -576,7 +576,7 @@ export const GUIA: CategoriaGuia[] = [
       {
         pregunta: '¿Qué reportes de puntos tiene el ranking?',
         respuesta:
-          '«Ranking» (modalidad, edad y sexo: Paso fino, Performance, Placer, Trocha pura, Trocha y galope, Trote y galope o Bellas formas; en proceso de 31 a 35 meses, joven de 36 a 48, o general de 49 en adelante; machos y hembras por separado), «Por competencia», «Montadores», «Jinetes y amazonas» (por clase), «Criadores» y «Propietarios».',
+          '«Caballos»: «Ranking» (modalidad, edad y sexo: Paso fino, Performance, Placer, Trocha pura, Trocha y galope, Trote y galope o Bellas formas; en proceso de 31 a 35 meses, joven de 36 a 48, o general de 49 en adelante; machos y hembras por separado), «Por categoría» y «Por competencia». «Personas»: «Montadores», «Jinetes y amazonas» (por clase), «Criadores» y «Expositores» (general, con todas las modalidades, o una sola: Paso fino, Performance, Placer, Trocha pura, Trocha y galope, Trote y galope o Bellas formas).',
         enlace: { to: '/ranking', label: 'Abrir el Ranking' },
       },
       {

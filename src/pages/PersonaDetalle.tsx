@@ -75,7 +75,7 @@ export function PersonaDetalle() {
       <div className="container-app page-shell text-center">
         <h1 className="typo-page">{persona ? formatNombre(persona) : 'Persona no encontrada'}</h1>
         <p className="typo-meta mt-3">{error ?? 'No hay competencias registradas con este nombre.'}</p>
-        <Link to="/ranking" className="typo-meta mt-6 inline-block font-medium text-gold hover:text-gold-soft">
+        <Link to={rol ? `/ranking?vista=${rol}` : '/ranking'} className="typo-meta mt-6 inline-block font-medium text-gold hover:text-gold-soft">
           Volver al ranking
         </Link>
       </div>
@@ -86,7 +86,7 @@ export function PersonaDetalle() {
     <div>
       <section className="border-b border-border bg-surface/30">
         <div className="container-app py-10 md:py-14">
-          <Link to="/ranking" className="typo-meta mb-4 inline-block font-medium transition-colors hover:text-gold">
+          <Link to={rol ? `/ranking?vista=${rol}` : '/ranking'} className="typo-meta mb-4 inline-block font-medium transition-colors hover:text-gold">
             ← Volver al ranking
           </Link>
           <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

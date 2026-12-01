@@ -40,6 +40,12 @@ export function etiquetaModalidad(modalidad: Modalidad): string {
   return MODALIDADES.find((m) => m.value === modalidad)?.label ?? modalidad
 }
 
+/** Etiqueta si el texto es una modalidad del ranking. Si no, null. */
+export function etiquetaDeClaveModalidad(valor: string | null | undefined): string | null {
+  if (!valor) return null
+  return MODALIDADES.find((m) => m.value === valor)?.label ?? null
+}
+
 /** Textos viejos del libro que corresponden a una modalidad del ranking. */
 const ALIAS_MODALIDAD: Record<string, Modalidad> = {
   'paso fino': 'paso_fino',
