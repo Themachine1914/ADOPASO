@@ -5,9 +5,20 @@ import { codigoEnlazable, generaciones } from '../lib/genealogia'
 import { imprimirDocumento, type DocumentoImpreso, type PapelImpresion } from '../lib/impresion'
 import type { CaballoPublico } from '../types/publico'
 
-/** Hoja física del libro: 8½ × 9¼ pulgadas. Frente certificado, reverso genealogía. */
-const ANCHO = '8.5in'
-const ALTO = '9.25in'
+/** Hoja física del libro, medida con la regla del escaneo: 20 cm de ancho y 22,2 cm de alto. */
+const HOJA_ANCHO_MM = 200
+const HOJA_ALTO_MM = 222
+const ANCHO = `${HOJA_ANCHO_MM}mm`
+const ALTO = `${HOJA_ALTO_MM}mm`
+const ANCHO_PX = (HOJA_ANCHO_MM / 25.4) * 96
+
+/** Proyecta una medida tomada sobre la hoja de 8½ × 9¼ a la hoja real. */
+function mmX(pulgadas: number): string {
+  return `${((pulgadas / 8.5) * HOJA_ANCHO_MM).toFixed(2)}mm`
+}
+function mmY(pulgadas: number): string {
+  return `${((pulgadas / 9.25) * HOJA_ALTO_MM).toFixed(2)}mm`
+}
 
 function sexoHoja(sexo: string | null): string {
   if (!sexo) return ''
@@ -71,7 +82,7 @@ function VistaHoja({ className, children }: { className: string; children: React
     const aplicar = () => {
       const ancho = el.clientWidth
       if (ancho < 8) return
-      setEscala(Math.min(1, ancho / (8.5 * 96)))
+      setEscala(Math.min(1, ancho / ANCHO_PX))
     }
     aplicar()
     const obs = new ResizeObserver(aplicar)
@@ -183,7 +194,12 @@ function Certificado({ horse }: { horse: CaballoPublico }) {
       <div className="solo-formato marco-interno" />
 
       <p className="solo-formato membrete">Asociación Dominicana de Caballos de Paso, Inc.</p>
-      <img src="/logo-adopaso.png" alt="" className="solo-formato logo-hoja" />
+      <div className="solo-formato marca-palabra" aria-hidden="true">
+        <img src="/logo-adopaso.png" alt="" />
+      </div>
+      <div className="solo-formato logo-caballo">
+        <img src="/logo-adopaso.png" alt="" />
+      </div>
       <h2 className="solo-formato titulo-hoja">
         Certificado de entrada
         <br />
@@ -191,166 +207,172 @@ function Certificado({ horse }: { horse: CaballoPublico }) {
       </h2>
 
       <Renglon
-        y="2.72in"
-        x="2.35in"
+        y={mmY(2.72)}
+        x={mmX(2.35)}
         etiqueta="No. Registro"
-        anchoEtiqueta="1.05in"
-        anchoLinea="2.15in"
+        anchoEtiqueta={mmX(1.05)}
+        anchoLinea={mmX(2.15)}
         valor={codigoHoja(horse.codigo)}
         centrar
       />
 
-      <span className="solo-formato etiqueta" style={{ top: '3.08in', left: '1.15in', width: '1.85in' }}>
+      <span className="solo-formato etiqueta" style={{ top: mmY(3.08), left: mmX(1.15), width: mmX(1.85) }}>
         Santo Domingo, D. N.
       </span>
-      <Casilla y="3.08in" x="3.15in" ancho="0.42in" valor={fecha?.dia ?? ''} centrar />
-      <Casilla y="3.08in" x="3.68in" ancho="1.35in" valor={fecha?.mes ?? ''} centrar />
-      <Casilla y="3.08in" x="5.15in" ancho="0.38in" valor={fecha?.siglo ?? ''} centrar />
-      <Casilla y="3.08in" x="5.64in" ancho="0.42in" valor={fecha?.anio ?? ''} centrar />
+      <Casilla
+        y={mmY(3.08)}
+        x={mmX(3.15)}
+        ancho={mmX(2.9)}
+        valor={fecha ? `${fecha.dia} ${fecha.mes} ${fecha.siglo}${fecha.anio}` : ''}
+        centrar
+      />
 
       <Renglon
-        y="3.52in"
-        x="0.52in"
+        y={mmY(3.52)}
+        x={mmX(0.52)}
         etiqueta="Certificamos que el equino:"
-        anchoEtiqueta="1.95in"
-        anchoLinea="4.55in"
+        anchoEtiqueta={mmX(1.95)}
+        anchoLinea={mmX(4.55)}
         valor={mayus(horse.nombre)}
         centrar
       />
       <span className="solo-formato nombre-pie">Nombre</span>
 
       <Renglon
-        y="3.90in"
-        x="0.52in"
+        y={mmY(3.9)}
+        x={mmX(0.52)}
         etiqueta="Modalidad de paso:"
-        anchoEtiqueta="1.45in"
-        anchoLinea="3.15in"
+        anchoEtiqueta={mmX(1.45)}
+        anchoLinea={mmX(3.15)}
         valor={mayus(horse.modalidad)}
       />
       <Renglon
-        y="3.90in"
-        x="5.35in"
+        y={mmY(3.9)}
+        x={mmX(5.35)}
         etiqueta="Sexo:"
-        anchoEtiqueta="0.48in"
-        anchoLinea="1.85in"
+        anchoEtiqueta={mmX(0.48)}
+        anchoLinea={mmX(1.85)}
         valor={sexoHoja(horse.sexo)}
       />
 
       <Renglon
-        y="4.28in"
-        x="0.52in"
+        y={mmY(4.28)}
+        x={mmX(0.52)}
         etiqueta="Color:"
-        anchoEtiqueta="0.55in"
-        anchoLinea="3.55in"
+        anchoEtiqueta={mmX(0.55)}
+        anchoLinea={mmX(3.55)}
         valor={mayus(horse.color)}
       />
       <Renglon
-        y="4.28in"
-        x="4.85in"
+        y={mmY(4.28)}
+        x={mmX(4.85)}
         etiqueta="Microchip No.:"
-        anchoEtiqueta="1.15in"
-        anchoLinea="1.7in"
+        anchoEtiqueta={mmX(1.15)}
+        anchoLinea={mmX(1.7)}
         valor={horse.microchip?.trim() ?? ''}
       />
 
       <Renglon
-        y="4.66in"
-        x="0.52in"
+        y={mmY(4.66)}
+        x={mmX(0.52)}
         etiqueta="Señas particulares:"
-        anchoEtiqueta="1.5in"
-        anchoLinea="5.7in"
+        anchoEtiqueta={mmX(1.5)}
+        anchoLinea={mmX(5.7)}
         valor={mayus(horse.senas)}
       />
       <Renglon
-        y="5.04in"
-        x="0.52in"
+        y={mmY(5.04)}
+        x={mmX(0.52)}
         etiqueta="DNA:"
-        anchoEtiqueta="0.48in"
-        anchoLinea="6.7in"
+        anchoEtiqueta={mmX(0.48)}
+        anchoLinea={mmX(6.7)}
         valor={horse.adn?.trim().toLocaleUpperCase('es-DO') ?? ''}
       />
 
       <Renglon
-        y="5.42in"
-        x="0.52in"
+        y={mmY(5.42)}
+        x={mmX(0.52)}
         etiqueta="Fecha de nacimiento:"
-        anchoEtiqueta="1.6in"
-        anchoLinea="1.7in"
+        anchoEtiqueta={mmX(1.6)}
+        anchoLinea={mmX(1.7)}
         valor={horse.fechaNacimiento ? formatFechaRegistro(horse.fechaNacimiento) : ''}
       />
       <Renglon
-        y="5.42in"
-        x="4.05in"
+        y={mmY(5.42)}
+        x={mmX(4.05)}
         etiqueta="Lugar de nacimiento:"
-        anchoEtiqueta="1.6in"
-        anchoLinea="2.05in"
+        anchoEtiqueta={mmX(1.6)}
+        anchoLinea={mmX(2.05)}
         valor={lugarHoja(horse)}
       />
 
       <Renglon
-        y="5.80in"
-        x="0.52in"
+        y={mmY(5.8)}
+        x={mmX(0.52)}
         etiqueta="Padre:"
-        anchoEtiqueta="0.55in"
-        anchoLinea="3.15in"
+        anchoEtiqueta={mmX(0.55)}
+        anchoLinea={mmX(3.15)}
         valor={mayus(horse.padre)}
         href={padreLink}
       />
       <Renglon
-        y="5.80in"
-        x="4.4in"
+        y={mmY(5.8)}
+        x={mmX(4.4)}
         etiqueta="Registro No.:"
-        anchoEtiqueta="1.05in"
-        anchoLinea="2.25in"
+        anchoEtiqueta={mmX(1.05)}
+        anchoLinea={mmX(2.25)}
         valor={registroConAsociacion(horse.padreCodigo, null)}
         href={padreLink}
       />
 
       <Renglon
-        y="6.18in"
-        x="0.52in"
+        y={mmY(6.18)}
+        x={mmX(0.52)}
         etiqueta="Madre:"
-        anchoEtiqueta="0.62in"
-        anchoLinea="3.08in"
+        anchoEtiqueta={mmX(0.62)}
+        anchoLinea={mmX(3.08)}
         valor={mayus(horse.madre)}
         href={madreLink}
       />
       <Renglon
-        y="6.18in"
-        x="4.4in"
+        y={mmY(6.18)}
+        x={mmX(4.4)}
         etiqueta="Registro No.:"
-        anchoEtiqueta="1.05in"
-        anchoLinea="2.25in"
+        anchoEtiqueta={mmX(1.05)}
+        anchoLinea={mmX(2.25)}
         valor={registroConAsociacion(horse.madreCodigo, null)}
         href={madreLink}
       />
 
       <Renglon
-        y="6.56in"
-        x="0.52in"
+        y={mmY(6.56)}
+        x={mmX(0.52)}
         etiqueta="Criador:"
-        anchoEtiqueta="0.7in"
-        anchoLinea="3.0in"
+        anchoEtiqueta={mmX(0.7)}
+        anchoLinea={mmX(3)}
         valor={mayus(horse.criador)}
       />
       <Renglon
-        y="6.56in"
-        x="4.4in"
+        y={mmY(6.56)}
+        x={mmX(4.4)}
         etiqueta="Propietario:"
-        anchoEtiqueta="0.95in"
-        anchoLinea="2.35in"
+        anchoEtiqueta={mmX(0.95)}
+        anchoLinea={mmX(2.35)}
         valor={mayus(horse.expositor)}
       />
 
-      <div className="solo-formato firma" style={{ left: '0.7in' }}>
+      <div className="solo-formato firma" style={{ left: mmX(0.45) }}>
         <span className="linea" />
-        <span>Secretario del Registro Genealógico</span>
+        <span>Secretario</span>
       </div>
-      <div className="solo-formato firma" style={{ left: '5.15in' }}>
+      <div className="solo-formato firma firma-centro">
+        <span className="linea" />
+        <span>Director de Registros</span>
+      </div>
+      <div className="solo-formato firma" style={{ left: mmX(5.55) }}>
         <span className="linea" />
         <span>Presidente</span>
       </div>
-      <p className="solo-formato pie-imprenta">JOSE M. FROMETA, C. POR A.</p>
     </>
   )
 }
@@ -407,8 +429,8 @@ function GenealogiaHoja({ horse }: { horse: CaballoPublico }) {
 
   const arriba = 1.15
   const paso = 4.9 / 8
-  const y = (indice: number) => `${arriba + (indice + 0.5) * paso}in`
-  const entre = (a: number, b: number) => `${arriba + ((a + b) / 2 + 0.5) * paso}in`
+  const y = (indice: number) => mmY(arriba + (indice + 0.5) * paso)
+  const entre = (a: number, b: number) => mmY(arriba + ((a + b) / 2 + 0.5) * paso)
 
   const gran = [
     papbiso,
@@ -424,21 +446,21 @@ function GenealogiaHoja({ horse }: { horse: CaballoPublico }) {
   return (
     <>
       <h2 className="solo-formato titulo-genealogia">Genealogia</h2>
-      <NombreArbol nombre={ejemplar.nombre} top={entre(1.5, 5.5)} left="0.4in" width="1.9in" />
-      <NombreArbol nombre={padre.nombre} href={hrefDe(padre.codigo)} top={entre(0, 3)} left="2.4in" width="1.9in" />
-      <NombreArbol nombre={madre.nombre} href={hrefDe(madre.codigo)} top={entre(4, 7)} left="2.4in" width="1.9in" />
-      <NombreArbol nombre={pabuelo.nombre} href={hrefDe(pabuelo.codigo)} top={entre(0, 1)} left="4.45in" width="1.7in" />
-      <NombreArbol nombre={pabuela.nombre} href={hrefDe(pabuela.codigo)} top={entre(2, 3)} left="4.45in" width="1.7in" />
-      <NombreArbol nombre={mabuelo.nombre} href={hrefDe(mabuelo.codigo)} top={entre(4, 5)} left="4.45in" width="1.7in" />
-      <NombreArbol nombre={mabuela.nombre} href={hrefDe(mabuela.codigo)} top={entre(6, 7)} left="4.45in" width="1.7in" />
+      <NombreArbol nombre={ejemplar.nombre} top={entre(1.5, 5.5)} left={mmX(0.4)} width={mmX(1.9)} />
+      <NombreArbol nombre={padre.nombre} href={hrefDe(padre.codigo)} top={entre(0, 3)} left={mmX(2.4)} width={mmX(1.9)} />
+      <NombreArbol nombre={madre.nombre} href={hrefDe(madre.codigo)} top={entre(4, 7)} left={mmX(2.4)} width={mmX(1.9)} />
+      <NombreArbol nombre={pabuelo.nombre} href={hrefDe(pabuelo.codigo)} top={entre(0, 1)} left={mmX(4.45)} width={mmX(1.7)} />
+      <NombreArbol nombre={pabuela.nombre} href={hrefDe(pabuela.codigo)} top={entre(2, 3)} left={mmX(4.45)} width={mmX(1.7)} />
+      <NombreArbol nombre={mabuelo.nombre} href={hrefDe(mabuelo.codigo)} top={entre(4, 5)} left={mmX(4.45)} width={mmX(1.7)} />
+      <NombreArbol nombre={mabuela.nombre} href={hrefDe(mabuela.codigo)} top={entre(6, 7)} left={mmX(4.45)} width={mmX(1.7)} />
       {gran.map((nodo, indice) => (
         <NombreArbol
           key={nodo.id}
           nombre={nodo.nombre}
           href={hrefDe(nodo.codigo)}
           top={y(indice)}
-          left="6.3in"
-          width="1.8in"
+          left={mmX(6.3)}
+          width={mmX(1.8)}
         />
       ))}
 
@@ -447,22 +469,22 @@ function GenealogiaHoja({ horse }: { horse: CaballoPublico }) {
         Para mantener la validez del registro, todo traspaso debe ser aprobado y hecho en presencia del secretario de
         ADOPASO, quien emitira un nuevo certificado.
       </p>
-      <span className="solo-formato linea" style={{ top: '7.72in', left: '0.45in', width: '3.1in' }} />
-      <span className="solo-formato pie-linea" style={{ top: '7.76in', left: '0.45in', width: '3.1in' }}>
+      <span className="solo-formato linea" style={{ top: mmY(7.72), left: mmX(0.45), width: mmX(3.1) }} />
+      <span className="solo-formato pie-linea" style={{ top: mmY(7.76), left: mmX(0.45), width: mmX(3.1) }}>
         Dueño
       </span>
-      <span className="solo-formato linea" style={{ top: '7.72in', left: '4.9in', width: '3.1in' }} />
-      <span className="solo-formato pie-linea" style={{ top: '7.76in', left: '4.9in', width: '3.1in' }}>
+      <span className="solo-formato linea" style={{ top: mmY(7.72), left: mmX(4.9), width: mmX(3.1) }} />
+      <span className="solo-formato pie-linea" style={{ top: mmY(7.76), left: mmX(4.9), width: mmX(3.1) }}>
         Comprador
       </span>
-      <span className="solo-formato linea" style={{ top: '8.28in', left: '2.7in', width: '3.1in' }} />
-      <span className="solo-formato pie-linea" style={{ top: '8.32in', left: '2.7in', width: '3.1in' }}>
+      <span className="solo-formato linea" style={{ top: mmY(8.28), left: mmX(2.7), width: mmX(3.1) }} />
+      <span className="solo-formato pie-linea" style={{ top: mmY(8.32), left: mmX(2.7), width: mmX(3.1) }}>
         Secretario
       </span>
-      <span className="solo-formato etiqueta" style={{ top: '8.82in', left: '0.45in', width: '1.25in' }}>
+      <span className="solo-formato etiqueta" style={{ top: mmY(8.82), left: mmX(0.45), width: mmX(1.25) }}>
         Fecha de la Venta:
       </span>
-      <span className="solo-formato linea" style={{ top: '8.82in', left: '1.75in', width: '2.6in' }} />
+      <span className="solo-formato linea" style={{ top: mmY(8.82), left: mmX(1.75), width: mmX(2.6) }} />
     </>
   )
 }
@@ -535,8 +557,8 @@ export function BarraHoja({
         {extra}
         <p className="typo-caption max-w-xl">
           {papel === 'timbrado'
-            ? 'El papel timbrado ya trae el fondo, el logo, las líneas y los títulos. Solo se imprimen los datos. Ambos es el frente y el reverso de la misma hoja de 8½ × 9¼.'
-            : 'En blanco imprime el formato completo, con el logo nuevo. El certificado va por delante y la genealogía por detrás, en hoja de 8½ × 9¼. En la ventana de impresión: márgenes en ninguno, escala 100 % y doble cara por el borde largo.'}
+            ? 'El papel timbrado ya trae el fondo, el logo, las líneas y los títulos. Solo se imprimen los datos. Ambos es el frente y el reverso de la misma hoja de 20 × 22,2 cm.'
+            : 'En blanco imprime el formato completo, con el logo nuevo. El certificado va por delante y la genealogía por detrás, en hoja de 20 × 22,2 cm. En la ventana de impresión: márgenes en ninguno, escala 100 % y doble cara por el borde largo.'}
         </p>
       </div>
     </section>
