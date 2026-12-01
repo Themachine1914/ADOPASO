@@ -1,5 +1,6 @@
 import {
   campeonatoDeMeses,
+  etiquetaDeClaveModalidad,
   mesesCumplidos,
   modalidadDeClase,
   sexoDeClase,
@@ -729,7 +730,7 @@ export const ROLES_PERSONA: { value: RolPersona; label: string; singular: string
   { value: 'montador', label: 'Montadores', singular: 'montador', plural: 'montadores' },
   { value: 'jinete', label: 'Jinetes y amazonas', singular: 'jinete', plural: 'jinetes y amazonas' },
   { value: 'criador', label: 'Criadores', singular: 'criador', plural: 'criadores' },
-  { value: 'propietario', label: 'Propietarios', singular: 'propietario', plural: 'propietarios' },
+  { value: 'propietario', label: 'Expositores', singular: 'expositor', plural: 'expositores' },
 ]
 
 export function esRolPersona(value: string | undefined): value is RolPersona {
@@ -807,7 +808,9 @@ export async function cargarHistorialPersona(
     anio: entero(row.anio),
     fecha: fechaIso(row.fecha),
     lugar: formatNombre(texto(row.lugar)),
-    categoria: texto(row.categoria) ? formatNombre(texto(row.categoria)) : null,
+    categoria: texto(row.categoria)
+      ? (etiquetaDeClaveModalidad(texto(row.categoria)) ?? formatNombre(texto(row.categoria)))
+      : null,
     puntos: entero(row.puntos),
     salidas: entero(row.salidas),
     primeros: entero(row.primeros),

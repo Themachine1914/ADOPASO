@@ -1,8 +1,8 @@
 import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { formatNombre } from '../lib/format'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { EmptyState } from '../components/EmptyState'
-import { FilterChips } from '../components/FilterChips'
+import { FilterGroup } from '../components/FilterChips'
 import { PageHeader } from '../components/PageHeader'
 import { PeopleTable } from '../components/PeopleTable'
 import { RankTable } from '../components/RankTable'
@@ -47,11 +47,20 @@ import type {
   ModoRanking,
 } from '../types/publico'
 
-const modos: { value: ModoRanking; label: string }[] = [
+const modosCaballo: { value: ModoRanking; label: string }[] = [
   { value: 'campeonato', label: 'Ranking' },
   { value: 'categoria', label: 'Por categoría' },
   { value: 'competencia', label: 'Por competencia' },
-  ...ROLES_PERSONA.map((r) => ({ value: r.value, label: r.label })),
+]
+
+const modosPersona: { value: ModoRanking; label: string }[] = ROLES_PERSONA.map((r) => ({
+  value: r.value,
+  label: r.label,
+}))
+
+const modalidadesExpositor: { value: Modalidad | 'general'; label: string }[] = [
+  { value: 'general', label: 'General' },
+  ...MODALIDADES,
 ]
 
 function SelectField({
@@ -79,11 +88,20 @@ function SelectField({
   )
 }
 
+function modoInicial(valor: string | null): ModoRanking {
+  if (valor === 'campeonato' || valor === 'categoria' || valor === 'competencia' || esRolPersona(valor ?? undefined)) {
+    return valor as ModoRanking
+  }
+  return 'campeonato'
+}
+
 export function Ranking() {
+  const [searchParams] = useSearchParams()
   const [anios, setAnios] = useState<AnioRanking[]>([])
   const [year, setYear] = useState<number | null>(null)
-  const [modo, setModo] = useState<ModoRanking>('campeonato')
+  const [modo, setModo] = useState<ModoRanking>(() => modoInicial(searchParams.get('vista')))
   const [modalidad, setModalidad] = useState<Modalidad>('paso_fino')
+  const [modalidadExpositor, setModalidadExpositor] = useState<Modalidad | 'general'>('general')
   const [campeonato, setCampeonato] = useState<CampeonatoEdad>('general')
   const [sexo, setSexo] = useState<SexoEjemplar>('M')
   const [tipo, setTipo] = useState('')
@@ -196,7 +214,12 @@ export function Ranking() {
         rolPersona === 'jinete' && !claseJinete
           ? Promise.resolve([])
           : cargarRankingPersonas(year, rolPersona, {
-              categoria: rolPersona === 'jinete' ? claseJinete : '',
+              categoria:
+                rolPersona === 'jinete'
+                  ? claseJinete
+                  : rolPersona === 'propietario' && modalidadExpositor !== 'general'
+                    ? modalidadExpositor
+                    : '',
               fecha: comp?.fecha,
               lugar: comp?.lugarClave,
             })
@@ -251,7 +274,7 @@ export function Ranking() {
     return () => {
       cancel = true
     }
-  }, [year, modo, rolPersona, modalidad, sexo, campeonato, tipo, clase, competenciaId, competencias, claseJinete, compPersona])
+  }, [year, modo, rolPersona, modalidad, modalidadExpositor, sexo, campeonato, tipo, clase, competenciaId, competencias, claseJinete, compPersona])
 
   const filtered = useMemo(() => {
     return ranking.filter((horse) =>
@@ -276,10 +299,17 @@ export function Ranking() {
     modo === 'competencia' && competenciaActual && competenciaActual.resultados === 0,
   )
 
+  const detalleExpositor =
+    rolPersona === 'propietario'
+      ? modalidadExpositor === 'general'
+        ? ' · General, todas las modalidades'
+        : ` · ${etiquetaModalidad(modalidadExpositor)}`
+      : ''
+
   const descripcion = rolPersona
     ? `Puntos de ${rolInfo?.plural ?? ''}${
         rolPersona === 'jinete' && claseJinete ? ` · ${formatNombre(claseJinete)}` : ''
-      }${compPersonaActual ? ` en ${compPersonaActual.nombre} (${compPersonaActual.fecha})` : ` en ${year ?? ''}`}.`
+      }${detalleExpositor}${compPersonaActual ? ` en ${compPersonaActual.nombre} (${compPersonaActual.fecha})` : ` en ${year ?? ''}`}.`
     : sinPuntosFecha
     ? `${competenciaActual?.nombre ?? 'Esta fecha'} está en el calendario, pero todavía no tiene resultados.`
     : sinPuntos
@@ -309,95 +339,102 @@ export function Ranking() {
       </PageHeader>
 
       <div className="mb-6 space-y-4">
-        <FilterChips label="Tipo de ranking" value={modo} options={modos} onChange={setModo} />
-
-        {modo === 'categoria' ? (
-          <div className="space-y-4">
-            <FilterChips
-              label="Categoría"
-              value={tipo}
-              options={categorias.map((c) => ({ value: c.tipo, label: c.tipo }))}
-              onChange={setTipo}
-            />
-            {clases.length > 0 ? (
-              <SelectField label="Clase" value={clase} onChange={setClase}>
-                <option value="">Todas las clases de {tipo}</option>
-                {clases.map((c) => (
-                  <option key={c.clase} value={c.clase}>
-                    {formatNombre(c.clase)} ({c.caballos})
-                  </option>
-                ))}
-              </SelectField>
-            ) : null}
+        <div className="rounded-[12px] border border-border bg-surface/40 p-4">
+          <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:gap-10">
+            <FilterGroup label="Caballos" value={modo} options={modosCaballo} onChange={setModo} />
+            <FilterGroup label="Personas" value={modo} options={modosPersona} onChange={setModo} />
           </div>
-        ) : null}
+        </div>
 
-        {modo === 'campeonato' ? (
-          <div className="space-y-4">
-            <div>
-              <p className="typo-label mb-2">Modalidad de competencia</p>
-              <FilterChips
-                label="Modalidad de competencia"
-                value={modalidad}
-                options={MODALIDADES}
-                onChange={setModalidad}
+        <div className="space-y-4 rounded-[12px] border border-border bg-bg/40 px-4 py-4">
+          {modo === 'categoria' ? (
+            <>
+              <FilterGroup
+                label="Categoría"
+                value={tipo}
+                options={categorias.map((c) => ({ value: c.tipo, label: c.tipo }))}
+                onChange={setTipo}
               />
-            </div>
-            <div>
-              <p className="typo-label mb-2">Ranking</p>
-              <FilterChips
-                label="Ranking"
+              {clases.length > 0 ? (
+                <SelectField label="Clase" value={clase} onChange={setClase}>
+                  <option value="">Todas las clases de {tipo}</option>
+                  {clases.map((c) => (
+                    <option key={c.clase} value={c.clase}>
+                      {formatNombre(c.clase)} ({c.caballos})
+                    </option>
+                  ))}
+                </SelectField>
+              ) : null}
+            </>
+          ) : null}
+
+          {modo === 'campeonato' ? (
+            <>
+              <FilterGroup label="Modalidad" value={modalidad} options={MODALIDADES} onChange={setModalidad} />
+              <FilterGroup
+                label="Edad"
                 value={campeonato}
                 options={CAMPEONATOS.map((c) => ({ value: c.value, label: `${c.label} · ${c.detalle}` }))}
                 onChange={setCampeonato}
               />
-            </div>
-            <div>
-              <p className="typo-label mb-2">Sexo</p>
-              <FilterChips label="Sexo" value={sexo} options={SEXOS} onChange={setSexo} />
-            </div>
-          </div>
-        ) : null}
+              <FilterGroup label="Sexo" value={sexo} options={SEXOS} onChange={setSexo} />
+            </>
+          ) : null}
 
-        {modo === 'competencia' ? (
-          <SelectField label="Competencia" value={competenciaId} onChange={setCompetenciaId}>
-            {competencias.length === 0 ? (
-              <option value="">No hay competencias en el calendario de este año</option>
-            ) : (
-              competencias.map((c) => (
+          {modo === 'competencia' ? (
+            <SelectField label="Competencia" value={competenciaId} onChange={setCompetenciaId}>
+              {competencias.length === 0 ? (
+                <option value="">No hay competencias en el calendario de este año</option>
+              ) : (
+                competencias.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.fecha} · {c.nombre} · {c.lugar}
+                    {c.resultados > 0 ? '' : ' (sin puntos)'}
+                  </option>
+                ))
+              )}
+            </SelectField>
+          ) : null}
+
+          {rolPersona === 'propietario' ? (
+            <div className="space-y-2">
+              <FilterGroup
+                label="Modalidad"
+                value={modalidadExpositor}
+                options={modalidadesExpositor}
+                onChange={setModalidadExpositor}
+              />
+              {modalidadExpositor === 'general' ? (
+                <p className="typo-caption">General reúne todas las modalidades. Cada una muestra solo sus puntos.</p>
+              ) : null}
+            </div>
+          ) : null}
+
+          {rolPersona === 'jinete' ? (
+            <SelectField label="Clase" value={claseJinete} onChange={setClaseJinete}>
+              {clasesJinete.length === 0 ? (
+                <option value="">No hay clases de jinetes o amazonas con puntos este año</option>
+              ) : (
+                clasesJinete.map((c) => (
+                  <option key={c.clase} value={c.clase}>
+                    {c.nombre} ({c.personas})
+                  </option>
+                ))
+              )}
+            </SelectField>
+          ) : null}
+
+          {rolPersona ? (
+            <SelectField label="Competencia" value={compPersona} onChange={setCompPersona}>
+              <option value="">Todo el año {year ?? ''}</option>
+              {conResultados.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.fecha} · {c.nombre} · {c.lugar}
-                  {c.resultados > 0 ? '' : ' (sin puntos)'}
                 </option>
-              ))
-            )}
-          </SelectField>
-        ) : null}
-
-        {rolPersona === 'jinete' ? (
-          <SelectField label="Clase" value={claseJinete} onChange={setClaseJinete}>
-            {clasesJinete.length === 0 ? (
-              <option value="">No hay clases de jinetes o amazonas con puntos este año</option>
-            ) : (
-              clasesJinete.map((c) => (
-                <option key={c.clase} value={c.clase}>
-                  {c.nombre} ({c.personas})
-                </option>
-              ))
-            )}
-          </SelectField>
-        ) : null}
-
-        {rolPersona ? (
-          <SelectField label="Competencia" value={compPersona} onChange={setCompPersona}>
-            <option value="">Todo el año {year ?? ''}</option>
-            {conResultados.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.fecha} · {c.nombre} · {c.lugar}
-              </option>
-            ))}
-          </SelectField>
-        ) : null}
+              ))}
+            </SelectField>
+          ) : null}
+        </div>
 
         <SearchInput
           value={query}
