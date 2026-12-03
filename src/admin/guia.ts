@@ -46,7 +46,7 @@ export const GUIA: CategoriaGuia[] = [
       {
         pregunta: '¿Qué diferencia hay entre «Administrador» y «Consulta»?',
         respuesta:
-          'Consulta puede ver caballos, descendencia, resultados, calendario y categorías de competencia. Administrador ve todo eso y además los datos personales (socios, criadores, montadores y jueces), puede registrar, corregir y eliminar, y usa el juzgamiento y la gestión de usuarios. El tipo de usuario aparece arriba a la derecha, debajo de su correo.',
+          'Consulta puede ver caballos, descendencia, resultados, calendario y categorías de competencia. Administrador ve todo eso y además los datos personales (socios, criadores, montadores y jueces), puede registrar, corregir y eliminar, mantiene la directiva que se publica en «Nosotros», y usa el juzgamiento y la gestión de usuarios. El tipo de usuario aparece arriba a la derecha, debajo de su correo.',
       },
       {
         pregunta: 'Olvidé mi contraseña.',
@@ -584,9 +584,42 @@ export const GUIA: CategoriaGuia[] = [
     ],
   },
   {
+    id: 'directiva',
+    titulo: 'Directiva',
+    resumen: 'Los nombres que el público ve en «Nosotros»: mesa directiva y vocales.',
+    soloAdmin: true,
+    articulos: [
+      {
+        pregunta: '¿Dónde ve el público a la directiva?',
+        respuesta:
+          'En «Nosotros», en el menú del sitio. Ahí aparecen el presidente, el vicepresidente, el secretario, el tesorero y los vocales que estén marcados como visibles.',
+        enlace: { to: '/nosotros', label: 'Abrir Nosotros' },
+      },
+      {
+        pregunta: '¿Cómo cambio a un miembro de la directiva?',
+        pasos: [
+          'Abra «Directiva» en el menú de administración.',
+          'Corrija el nombre en la fila. El cambio se guarda al salir del campo.',
+          'Para cambiar el puesto, elija otro cargo en la lista.',
+          'Para que deje de verse en el sitio sin borrarlo, desmarque «Visible».',
+          'Para quitarlo del todo, pulse «Eliminar».',
+        ],
+        nota: 'Solo puede haber una persona visible en cada cargo de la mesa. Si el puesto ya está ocupado, desactive al actual o cámbiele el cargo antes de asignar a otra persona.',
+        enlace: { to: '/admin/directiva', label: 'Abrir Directiva' },
+      },
+      {
+        pregunta: '¿Cómo agrego un vocal y cómo lo ordeno?',
+        pasos: [
+          'Escriba el nombre, elija «Vocal» y pulse «Agregar».',
+          'Use las flechas de esa fila para subirlo o bajarlo. Ese es el orden de «Nosotros».',
+        ],
+      },
+    ],
+  },
+  {
     id: 'sitio',
     titulo: 'El sitio público',
-    resumen: 'Qué ve el público: ranking, caballos, competencias y reportes de puntos.',
+    resumen: 'Qué ve el público: ranking, caballos, competencias, la directiva y reportes de puntos.',
     articulos: [
       {
         pregunta: '¿Qué reportes de puntos tiene el ranking?',

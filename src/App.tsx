@@ -9,6 +9,7 @@ import { AdminResultados } from './pages/admin/AdminResultados'
 import { AdminSimulacion } from './pages/admin/AdminSimulacion'
 import { AdminGranCampeonato } from './pages/admin/AdminGranCampeonato'
 import { AdminGuia } from './pages/admin/AdminGuia'
+import { AdminDirectiva } from './pages/admin/AdminDirectiva'
 import { AdminInicio } from './pages/admin/AdminInicio'
 import { AdminLayout } from './pages/admin/AdminLayout'
 import { AdminLogin } from './pages/admin/AdminLogin'
@@ -21,6 +22,7 @@ import { HorseDetail } from './pages/HorseDetail'
 import { PersonaDetalle } from './pages/PersonaDetalle'
 import { Pista } from './pages/Pista'
 import { Horses } from './pages/Horses'
+import { Nosotros } from './pages/Nosotros'
 import { Ranking } from './pages/Ranking'
 
 export default function App() {
@@ -34,6 +36,7 @@ export default function App() {
             <Route path="caballos" element={<Horses />} />
             <Route path="caballo/:id" element={<HorseDetail />} />
             <Route path="competencias" element={<Competitions />} />
+            <Route path="nosotros" element={<Nosotros />} />
             <Route path="persona/:rol/:nombre" element={<PersonaDetalle />} />
           </Route>
 
@@ -46,6 +49,7 @@ export default function App() {
           <Route path="admin" element={<AdminLayout />}>
             <Route index element={<AdminInicio />} />
             <Route path="usuarios" element={<AdminUsuarios />} />
+            <Route path="directiva" element={<AdminDirectiva />} />
             <Route path="guia" element={<AdminGuia />} />
             <Route path="competencias" element={<AdminCompetencias />} />
             <Route path="gran-campeonato" element={<AdminGranCampeonato />} />

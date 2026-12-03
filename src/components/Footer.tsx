@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+
 export function Footer() {
   return (
     <footer className="no-imprimir mt-auto border-t border-border bg-surface">
@@ -7,6 +9,9 @@ export function Footer() {
           <p className="typo-meta mt-1">
             Asociación Dominicana de Caballos de Paso
           </p>
+          <Link to="/nosotros" className="typo-meta mt-2 inline-block font-medium transition-colors hover:text-gold">
+            Nosotros
+          </Link>
         </div>
         <div className="flex flex-col items-start gap-1 md:items-end">
           <p className="typo-caption">

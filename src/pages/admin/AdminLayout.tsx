@@ -146,6 +146,9 @@ export function AdminLayout() {
           {esAdmin ? (
             <div className="mt-5">
               <p className="typo-caption mb-1 px-3 uppercase tracking-[0.12em]">Sistema</p>
+              <NavLink to="/admin/directiva" className={enlace}>
+                Directiva
+              </NavLink>
               <NavLink to="/admin/usuarios" className={enlace}>
                 Usuarios y roles
               </NavLink>
