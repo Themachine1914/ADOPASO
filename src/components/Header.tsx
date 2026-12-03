@@ -7,6 +7,7 @@ const links = [
   { to: '/ranking', label: 'Ranking' },
   { to: '/caballos', label: 'Caballos' },
   { to: '/competencias', label: 'Competencias' },
+  { to: '/nosotros', label: 'Nosotros' },
 ]
 
 export function Header() {
@@ -35,7 +36,7 @@ export function Header() {
           <SocialLinks className="ml-1 border-l border-border pl-2 sm:ml-2 sm:pl-3" />
         </div>
 
-        <nav className="hidden items-center gap-8 md:flex">
+        <nav className="hidden items-center gap-4 md:flex lg:gap-8">
           {links.map((link) => (
             <NavLink
               key={link.to}
