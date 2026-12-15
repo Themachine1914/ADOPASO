@@ -84,6 +84,11 @@ export function etiquetaSexo(sexo: SexoEjemplar): string {
   return SEXOS.find((s) => s.value === sexo)?.label ?? sexo
 }
 
+/** Clase de machos castrados. No se mezcla con la de caballos enteros de la misma edad. */
+export function esClaseCapon(clase: string | null | undefined): boolean {
+  return /capon|castrad/.test(normalizarClase(clase ?? ''))
+}
+
 /** Texto de clase listo para reconocer modalidad y sexo. Corrige faltas frecuentes del histórico. */
 export function normalizarClase(nombre: string): string {
   return normalize(nombre)

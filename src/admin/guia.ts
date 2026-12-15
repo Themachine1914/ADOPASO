@@ -291,6 +291,7 @@ export const GUIA: CategoriaGuia[] = [
         pasos: [
           'En «Inscribir un caballo», escriba el nombre o el número de registro y elija el caballo de la lista.',
           'Se muestra cuántos meses tendrá el día de la competencia y solo las categorías de su modalidad. Si es Paso Fino, salen Paso fino, Performance, Placer y Bellas formas de su edad. En las demás modalidades sale una sola.',
+          'Si es macho, además sale la clase de capones de esa modalidad: una sola, desde los 31 meses, para el castrado. Una hembra no la ve. Capones no reemplaza la clase de su edad: elíjala solo cuando el caballo es capón.',
           'La categoría marcada es la de la misma forma en que compitió la última vez, con la edad que tendrá ese día. Si hay que cambiarla, elija otra de la lista.',
           'El campo «Montador» trae a quien montó el caballo en esa última salida. Cámbielo si esta vez lo monta otra persona. Sin montador, esa persona no recibe sus puntos. Si ya monta otro caballo en la misma categoría, el sistema avisa antes de inscribir.',
           'Marque «Pagó la inscripción» si ya pagó.',
