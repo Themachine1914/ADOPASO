@@ -173,23 +173,15 @@ export function AdminCompetencia() {
       </div>
 
       {!finalizada ? (
-        <>
-          <Inscripcion
-            fecha={competencia.fecha}
-            catalogo={catalogo}
-            clases={clases}
-            onInscribir={(categoria, caballo, pagado, montador) =>
-              hacer(() => inscribir(competencia.id, categoria, caballo, pagado, montador))
-            }
-          />
-          <InscripcionEquitacion
-            catalogo={catalogoEquitacion}
-            clases={clases}
-            onInscribir={(categoria, caballo, pagado, montador) =>
-              hacer(() => inscribir(competencia.id, categoria, caballo, pagado, montador))
-            }
-          />
-        </>
+        <CuadroInscripcion
+          fecha={competencia.fecha}
+          catalogo={catalogo}
+          catalogoEquitacion={catalogoEquitacion}
+          clases={clases}
+          onInscribir={(categoria, caballo, pagado, montador) =>
+            hacer(() => inscribir(competencia.id, categoria, caballo, pagado, montador))
+          }
+        />
       ) : null}
 
       <section>
@@ -668,6 +660,51 @@ function categoriasQueNoAplican(
   return catalogo.filter((c) => !aplicables.has(c.codigo))
 }
 
+/** Un solo recuadro. Jinetes y amazonas se abre con el botón, para no parecer otra inscripción. */
+function CuadroInscripcion({
+  fecha,
+  catalogo,
+  catalogoEquitacion,
+  clases,
+  onInscribir,
+}: {
+  fecha: string
+  catalogo: CategoriaCatalogo[]
+  catalogoEquitacion: CategoriaCatalogo[]
+  clases: ClaseCompetencia[]
+  onInscribir: (
+    categoria: CategoriaCatalogo,
+    caballo: CaballoInscribible,
+    pagado: boolean,
+    montador: string | null,
+  ) => Promise<void>
+}) {
+  const [equitacion, setEquitacion] = useState(false)
+  const puedeEquitacion = catalogoEquitacion.length > 0
+
+  return (
+    <section className="rounded-[12px] border-2 border-gold bg-gold/10 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="typo-section text-gold">{equitacion ? 'Jinetes y amazonas' : 'Inscribir un caballo'}</h2>
+        {puedeEquitacion ? (
+          <button
+            type="button"
+            className="typo-btn rounded-[10px] border border-gold px-3 py-2 text-sm text-gold"
+            onClick={() => setEquitacion((actual) => !actual)}
+          >
+            {equitacion ? 'Inscribir un caballo' : 'Jinetes y amazonas'}
+          </button>
+        ) : null}
+      </div>
+      {equitacion ? (
+        <InscripcionEquitacion catalogo={catalogoEquitacion} clases={clases} onInscribir={onInscribir} />
+      ) : (
+        <Inscripcion fecha={fecha} catalogo={catalogo} clases={clases} onInscribir={onInscribir} />
+      )}
+    </section>
+  )
+}
+
 function Inscripcion({
   fecha,
   catalogo,
@@ -776,8 +813,7 @@ function Inscripcion({
   }
 
   return (
-    <section className="rounded-[12px] border-2 border-gold bg-gold/10 p-5">
-      <h2 className="typo-section text-gold">Inscribir un caballo</h2>
+    <>
       <label className="mt-4 block">
         <span className="typo-label">Buscar por nombre o registro</span>
         <input
@@ -947,7 +983,7 @@ function Inscripcion({
         </div>
       ) : null}
       {aviso ? <p className="typo-meta mt-3">{aviso}</p> : null}
-    </section>
+    </>
   )
 }
 
@@ -996,9 +1032,8 @@ function InscripcionEquitacion({
   if (catalogo.length === 0) return null
 
   return (
-    <section className="rounded-[12px] border-2 border-gold bg-gold/10 p-5">
-      <h2 className="typo-section text-gold">Jinetes y amazonas</h2>
-      <p className="typo-meta mt-1">
+    <>
+      <p className="typo-meta mt-3">
         Elija la clase por la edad del niño o de la niña, el caballo y la persona. Los puntos son solo de esa persona.
         Créela antes en «Jinetes y amazonas» del menú.
       </p>
@@ -1103,7 +1138,7 @@ function InscripcionEquitacion({
         {guardando ? 'Inscribiendo…' : 'Inscribir'}
       </button>
       {aviso ? <p className="typo-meta mt-3">{aviso}</p> : null}
-    </section>
+    </>
   )
 }
 
