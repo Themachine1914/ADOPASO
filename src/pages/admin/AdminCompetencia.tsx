@@ -4,6 +4,7 @@ import { AyudaGuia } from '../../components/AyudaGuia'
 import { SearchInput } from '../../components/SearchInput'
 import { categoriaPorSlug, type BuscaLista } from '../../admin/categorias'
 import { useAuth } from '../../lib/auth-context'
+import { esClaseCapon, sexoRegistro } from '../../lib/campeonato'
 import {
   borrarAcceso,
   cambiarEstiloJueces,
@@ -663,7 +664,8 @@ function categoriasQueNoAplican(
       .filter((s) => s.recomendada)
       .map((s) => s.categoria.codigo),
   )
-  return catalogo.filter((c) => !aplicables.has(c.codigo))
+  const macho = sexoRegistro(caballo.sexo) === 'M'
+  return catalogo.filter((c) => !aplicables.has(c.codigo) && (macho || !esClaseCapon(c.nombre)))
 }
 
 /** Buscador de equitación, con alta y la edad calculada el día de la competencia. */
@@ -1022,6 +1024,11 @@ function Inscripcion({
               ) : (
                 <>
                   <p className="typo-label mt-4">Categoría</p>
+                  {recomendadas.some((s) => esClaseCapon(s.categoria.nombre)) ? (
+                    <p className="typo-caption mt-1 text-muted">
+                      Capones es la clase del macho castrado, sin división de edad. No reemplaza la de su edad: elíjala solo si el caballo es capón.
+                    </p>
+                  ) : null}
                   <ul className="mt-2 space-y-2">
                     {recomendadas.map(({ categoria, ultimoGrupo: delUltimo }) => {
                       const marcada = categoria.codigo === categoriaCodigo

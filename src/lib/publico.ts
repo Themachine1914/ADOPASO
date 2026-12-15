@@ -1,6 +1,7 @@
 import {
   campeonatoDeMeses,
   etiquetaDeClaveModalidad,
+  esClaseCapon,
   mesesCumplidos,
   modalidadDeClase,
   sexoDeClase,
@@ -345,6 +346,7 @@ export async function cargarRankingCampeonato(
 ): Promise<EntradaRanking[]> {
   const [indice, resultados] = await Promise.all([cargarIndiceCaballos(), cargarResultadosAnio(anio)])
   const filas = resultados.filter((row) => {
+    if (esClaseCapon(row.clase)) return false
     if (modalidadDeClase(row.clase, row.tipo) !== modalidad) return false
     const ficha = fichaDelResultado(indice, row)
     const sexoFila = ficha?.sexo ?? sexoDeClase(row.clase)
