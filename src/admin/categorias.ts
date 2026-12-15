@@ -4,6 +4,10 @@ export interface Columna {
   clave: string
   etiqueta: string
   tipo?: TipoColumna
+  /** Sustituye el valor guardado por un texto legible. */
+  etiquetas?: Record<string, string>
+  /** Texto cuando el valor está vacío. */
+  vacio?: string
 }
 
 export interface Categoria {
@@ -35,6 +39,8 @@ export interface Categoria {
   singular?: string
   /** El nombre es femenino («Nueva asociación»). */
   femenino?: boolean
+  /** La lista solo muestra las filas que coinciden. La tabla es la misma. */
+  filtroLista?: { columna: string; valores: string[] }
 }
 
 export type TipoCampo = 'texto' | 'area' | 'fecha' | 'numero' | 'opciones'
@@ -83,6 +89,23 @@ export interface BuscaLista {
     padresOpcionales?: boolean
     titulo: string
   }
+}
+
+const CLASIFICACION_EQUITACION: { valor: string; etiqueta: string }[] = [
+  { valor: 'jinete', etiqueta: 'Jinete' },
+  { valor: 'amazona', etiqueta: 'Amazona' },
+]
+
+const ETIQUETAS_CLASIFICACION: Record<string, string> = {
+  jinete: 'Jinete',
+  amazona: 'Amazona',
+}
+
+const CAMPO_CLASIFICACION: CampoForm = {
+  clave: 'clasificacion',
+  etiqueta: 'Clasificación',
+  tipo: 'opciones',
+  opciones: CLASIFICACION_EQUITACION,
 }
 
 const CAMPOS_PERSONA: CampoForm[] = [
@@ -426,11 +449,50 @@ export const CATEGORIAS: Categoria[] = [
     pk: 'id',
     codigoNuevo: 'numero',
     borrar: true,
-    formulario: CAMPOS_PERSONA,
-    descripcion: 'Jinetes o montadores registrados.',
+    descripcion: 'Quienes montan en las competencias. Los de equitación aparecen aquí como Jinete o Amazona.',
     tabla: 'montadores',
     soloAdmin: true,
-    columnas: [{ clave: 'codigo', etiqueta: 'Código', tipo: 'numero' }, { clave: 'nombre', etiqueta: 'Nombre' }, ...CONTACTO],
+    formulario: [
+      ...CAMPOS_PERSONA.slice(0, 2),
+      {
+        ...CAMPO_CLASIFICACION,
+        ayuda: 'Déjelo en blanco si monta en las clases de caballos. Jinete o Amazona si compite en equitación.',
+      },
+      ...CAMPOS_PERSONA.slice(2),
+    ],
+    columnas: [
+      { clave: 'codigo', etiqueta: 'Código', tipo: 'numero' },
+      { clave: 'nombre', etiqueta: 'Nombre' },
+      { clave: 'clasificacion', etiqueta: 'Clasificación', etiquetas: ETIQUETAS_CLASIFICACION, vacio: 'Montador' },
+      ...CONTACTO,
+    ],
+    busqueda: ['nombre', 'celular', 'email', 'residencia', 'direccion'],
+    orden: { columna: 'nombre', asc: true },
+  },
+  {
+    slug: 'jinetes-amazonas',
+    grupo: 'Personas',
+    titulo: 'Jinetes y amazonas',
+    singular: 'jinete o amazona',
+    guia: 'personas',
+    pk: 'id',
+    codigoNuevo: 'numero',
+    borrar: true,
+    formulario: [
+      ...CAMPOS_PERSONA.slice(0, 2),
+      { ...CAMPO_CLASIFICACION, requerido: true },
+      ...CAMPOS_PERSONA.slice(2),
+    ],
+    descripcion: 'Niños y niñas que compiten en equitación. La misma ficha aparece en Montadores, con esta clasificación.',
+    tabla: 'montadores',
+    soloAdmin: true,
+    filtroLista: { columna: 'clasificacion', valores: ['jinete', 'amazona'] },
+    columnas: [
+      { clave: 'codigo', etiqueta: 'Código', tipo: 'numero' },
+      { clave: 'nombre', etiqueta: 'Nombre' },
+      { clave: 'clasificacion', etiqueta: 'Clasificación', etiquetas: ETIQUETAS_CLASIFICACION },
+      ...CONTACTO,
+    ],
     busqueda: ['nombre', 'celular', 'email', 'residencia', 'direccion'],
     orden: { columna: 'nombre', asc: true },
   },

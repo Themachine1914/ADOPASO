@@ -18,11 +18,13 @@ import {
   enlaceWhatsApp,
   etiquetaAcceso,
   etiquetaJuez,
+  esClaseEquitacion,
   etiquetaFase,
   faseDeCategoria,
   finalizarCompetencia,
   inscribir,
   listarCatalogoCategorias,
+  listarCatalogoEquitacion,
   marcarPagado,
   montadorRepetido,
   moverInscripcion,
@@ -49,6 +51,13 @@ import { SelectorBusqueda } from './SelectorBusqueda'
 
 /** El ranking agrupa a las personas por nombre, así que del montador se guarda el nombre. */
 const MONTADORES: BuscaLista = { tabla: 'montadores', valor: 'nombre', etiqueta: 'nombre' }
+const JINETES: BuscaLista = {
+  tabla: 'montadores',
+  valor: 'nombre',
+  etiqueta: 'nombre',
+  filtro: { columna: 'clasificacion', valores: ['jinete', 'amazona'] },
+  placeholder: 'Buscar niño o niña',
+}
 
 export function AdminCompetencia() {
   const { perfil } = useAuth()
@@ -56,6 +65,7 @@ export function AdminCompetencia() {
   const { id = '' } = useParams()
   const [detalle, setDetalle] = useState<DetalleCompetencia | null>(null)
   const [catalogo, setCatalogo] = useState<CategoriaCatalogo[]>([])
+  const [catalogoEquitacion, setCatalogoEquitacion] = useState<CategoriaCatalogo[]>([])
   const [jueces, setJueces] = useState<JuezCatalogo[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -81,11 +91,12 @@ export function AdminCompetencia() {
     if (perfil?.rol !== 'admin' || !id) return
     let vigente = true
     setCargando(true)
-    Promise.all([cargarCompetencia(id), listarCatalogoCategorias(), listarJueces()])
-      .then(([datos, categorias, catalogoJueces]) => {
+    Promise.all([cargarCompetencia(id), listarCatalogoCategorias(), listarCatalogoEquitacion(), listarJueces()])
+      .then(([datos, categorias, equitacion, catalogoJueces]) => {
         if (!vigente) return
         setDetalle(datos)
         setCatalogo(categorias)
+        setCatalogoEquitacion(equitacion)
         setJueces(catalogoJueces)
       })
       .catch((err: Error) => {
@@ -162,14 +173,23 @@ export function AdminCompetencia() {
       </div>
 
       {!finalizada ? (
-        <Inscripcion
-          fecha={competencia.fecha}
-          catalogo={catalogo}
-          clases={clases}
-          onInscribir={(categoria, caballo, pagado, montador) =>
-            hacer(() => inscribir(competencia.id, categoria, caballo, pagado, montador))
-          }
-        />
+        <>
+          <Inscripcion
+            fecha={competencia.fecha}
+            catalogo={catalogo}
+            clases={clases}
+            onInscribir={(categoria, caballo, pagado, montador) =>
+              hacer(() => inscribir(competencia.id, categoria, caballo, pagado, montador))
+            }
+          />
+          <InscripcionEquitacion
+            catalogo={catalogoEquitacion}
+            clases={clases}
+            onInscribir={(categoria, caballo, pagado, montador) =>
+              hacer(() => inscribir(competencia.id, categoria, caballo, pagado, montador))
+            }
+          />
+        </>
       ) : null}
 
       <section>
@@ -190,7 +210,11 @@ export function AdminCompetencia() {
             ) : null}
             {clasesVisibles.map((clase) => {
               // Se inscribe a última hora mientras la categoría no esté en juzgamiento.
-              const categoriaClase = catalogo.find((c) => c.codigo === clase.eventoCodigo) ?? null
+              const categoriaClase =
+                catalogo.find((c) => c.codigo === clase.eventoCodigo) ??
+                catalogoEquitacion.find((c) => c.codigo === clase.eventoCodigo) ??
+                null
+              const esEquitacion = categoriaClase != null && esClaseEquitacion(categoriaClase.nombre)
               const admiteInscripcion =
                 !finalizada && categoriaClase != null && (clase.fase === 'inscripcion' || clase.fase === 'prepista')
               const capturada = clase.fase === 'cerrada'
@@ -313,6 +337,7 @@ export function AdminCompetencia() {
                   <InscribirEnCategoria
                     clase={clase}
                     categoria={categoriaClase}
+                    equitacion={esEquitacion}
                     clases={clases}
                     fecha={competencia.fecha}
                     onCerrar={() => setAgregando(null)}
@@ -343,7 +368,7 @@ export function AdminCompetencia() {
                       <th className="px-4 py-2">No.</th>
                       <th className="px-4 py-2">Caballo</th>
                       <th className="hidden px-4 py-2 sm:table-cell">Propietario</th>
-                      <th className="px-4 py-2">Montador</th>
+                      <th className="px-4 py-2">{esEquitacion ? 'Jinete o amazona' : 'Montador'}</th>
                       <th className="px-4 py-2">Pagó</th>
                       <th className="px-4 py-2" />
                     </tr>
@@ -364,7 +389,7 @@ export function AdminCompetencia() {
                           {item.montador ? (
                             formatNombre(item.montador)
                           ) : (
-                            <span className="text-flag-red">Sin montador</span>
+                            <span className="text-flag-red">{esEquitacion ? 'Sin jinete' : 'Sin montador'}</span>
                           )}
                         </td>
                         <td className="px-4 py-2">
@@ -413,7 +438,8 @@ export function AdminCompetencia() {
                               clase={clase}
                               clases={clases}
                               fecha={competencia.fecha}
-                              catalogo={catalogo}
+                              catalogo={esEquitacion ? catalogoEquitacion : catalogo}
+                              equitacion={esEquitacion}
                               onCancelar={() => setEditando(null)}
                               onGuardar={async (cambio) => {
                                 await hacer(async () => {
@@ -925,10 +951,167 @@ function Inscripcion({
   )
 }
 
+/** Inscripción de equitación: la clase es por la edad del niño o de la niña, no del caballo. */
+function InscripcionEquitacion({
+  catalogo,
+  clases,
+  onInscribir,
+}: {
+  catalogo: CategoriaCatalogo[]
+  clases: ClaseCompetencia[]
+  onInscribir: (
+    categoria: CategoriaCatalogo,
+    caballo: CaballoInscribible,
+    pagado: boolean,
+    montador: string | null,
+  ) => Promise<void>
+}) {
+  const [codigo, setCodigo] = useState(catalogo[0] ? String(catalogo[0].codigo) : '')
+  const [busqueda, setBusqueda] = useState('')
+  const [resultados, setResultados] = useState<CaballoInscribible[]>([])
+  const [caballo, setCaballo] = useState<CaballoInscribible | null>(null)
+  const [pagado, setPagado] = useState(false)
+  const [montador, setMontador] = useState<string | null>(null)
+  const [aviso, setAviso] = useState<string | null>(null)
+  const [guardando, setGuardando] = useState(false)
+  const categoria = catalogo.find((c) => String(c.codigo) === codigo) ?? null
+
+  useEffect(() => {
+    let vigente = true
+    const espera = window.setTimeout(() => {
+      buscarCaballos(busqueda)
+        .then((filas) => {
+          if (vigente) setResultados(filas)
+        })
+        .catch(() => {
+          if (vigente) setResultados([])
+        })
+    }, 250)
+    return () => {
+      vigente = false
+      window.clearTimeout(espera)
+    }
+  }, [busqueda])
+
+  if (catalogo.length === 0) return null
+
+  return (
+    <section className="rounded-[12px] border-2 border-gold bg-gold/10 p-5">
+      <h2 className="typo-section text-gold">Jinetes y amazonas</h2>
+      <p className="typo-meta mt-1">
+        Elija la clase por la edad del niño o de la niña, el caballo y la persona. Los puntos son solo de esa persona.
+        Créela antes en «Jinetes y amazonas» del menú.
+      </p>
+      <label className="mt-4 block max-w-lg">
+        <span className="typo-label">Clase</span>
+        <select
+          value={codigo}
+          onChange={(e) => setCodigo(e.target.value)}
+          className="mt-1 w-full rounded-[10px] border border-border bg-bg px-3 py-2 text-ink"
+        >
+          {catalogo.map((c) => (
+            <option key={c.codigo} value={c.codigo}>
+              {c.nombre}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="mt-4 block">
+        <span className="typo-label">Caballo</span>
+        <input
+          value={caballo ? formatNombre(caballo.nombre) : busqueda}
+          onChange={(e) => {
+            setBusqueda(e.target.value)
+            setCaballo(null)
+            setAviso(null)
+          }}
+          placeholder="Nombre o registro"
+          className="mt-1 w-full rounded-[10px] border border-border bg-bg px-3 py-2 text-ink"
+        />
+      </label>
+      {!caballo && resultados.length > 0 ? (
+        <ul className="mt-2 divide-y divide-border overflow-hidden rounded-[10px] border border-border">
+          {resultados.map((item) => (
+            <li key={item.codigo}>
+              <button
+                type="button"
+                className="block w-full bg-bg/40 px-4 py-2 text-left hover:bg-surface-elevated"
+                onClick={() => {
+                  setCaballo(item)
+                  setBusqueda('')
+                  setPagado(false)
+                  setMontador(null)
+                  setAviso(null)
+                }}
+              >
+                <span className="typo-name text-sm">{formatNombre(item.nombre)}</span>
+                <span className="typo-meta block">
+                  {item.codigo}
+                  {item.propietario ? ` · ${formatNombre(item.propietario)}` : ''}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <div className="mt-4 max-w-sm">
+        <span className="typo-label">Niño o niña</span>
+        <SelectorBusqueda
+          busca={JINETES}
+          valor={montador ?? ''}
+          etiqueta={montador ? formatNombre(montador) : ''}
+          onElegir={(opcion) => setMontador(opcion?.valor ?? null)}
+        />
+      </div>
+      <label className="typo-meta mt-4 flex items-center gap-2">
+        <input type="checkbox" checked={pagado} onChange={(e) => setPagado(e.target.checked)} />
+        Pagó la inscripción
+      </label>
+      <button
+        type="button"
+        disabled={guardando || !caballo || !categoria}
+        className="typo-btn mt-4 rounded-[10px] bg-gold px-4 py-2 text-bg disabled:opacity-60"
+        onClick={async () => {
+          if (!caballo || !categoria) return
+          if (!montador) {
+            setAviso('Elija al niño o a la niña. Sin esa persona no hay a quién darle los puntos.')
+            return
+          }
+          const otro = montadorRepetido(clases, categoria.codigo, montador)
+          if (otro) {
+            setAviso(
+              `${formatNombre(montador)} ya está en ${categoria.nombre} con ${formatNombre(otro.nombre)}.`,
+            )
+            return
+          }
+          setGuardando(true)
+          setAviso(null)
+          try {
+            await onInscribir(categoria, caballo, pagado, montador)
+            setAviso(`${formatNombre(caballo.nombre)} quedó inscrito en ${categoria.nombre}.`)
+            setCaballo(null)
+            setBusqueda('')
+            setMontador(null)
+            setPagado(false)
+          } catch (err) {
+            setAviso(err instanceof Error ? err.message : 'No se pudo inscribir.')
+          } finally {
+            setGuardando(false)
+          }
+        }}
+      >
+        {guardando ? 'Inscribiendo…' : 'Inscribir'}
+      </button>
+      {aviso ? <p className="typo-meta mt-3">{aviso}</p> : null}
+    </section>
+  )
+}
+
 /** Inscripción de última hora directo en una categoría, desde el «+» de su tarjeta. */
 function InscribirEnCategoria({
   clase,
   categoria,
+  equitacion = false,
   clases,
   fecha,
   onCerrar,
@@ -936,6 +1119,7 @@ function InscribirEnCategoria({
 }: {
   clase: ClaseCompetencia
   categoria: CategoriaCatalogo
+  equitacion?: boolean
   clases: ClaseCompetencia[]
   fecha: string
   onCerrar: () => void
@@ -951,7 +1135,7 @@ function InscribirEnCategoria({
   const montadorManual = useRef(false)
 
   useEffect(() => {
-    if (!caballo) return
+    if (!caballo || equitacion) return
     let vigente = true
     ultimoGrupo(caballo.codigo)
       .then((grupo) => {
@@ -961,7 +1145,7 @@ function InscribirEnCategoria({
     return () => {
       vigente = false
     }
-  }, [caballo])
+  }, [caballo, equitacion])
 
   useEffect(() => {
     let vigente = true
@@ -981,10 +1165,10 @@ function InscribirEnCategoria({
   }, [busqueda])
 
   const yaInscritos = new Set(clase.inscritos.map((item) => item.caballoCodigo))
-  const { meses, sugerencias } = caballo
+  const { meses, sugerencias } = caballo && !equitacion
     ? categoriasDelCaballo(caballo, fecha, [categoria])
     : { meses: null, sugerencias: [] }
-  const corresponde = sugerencias.some((s) => s.recomendada)
+  const corresponde = equitacion || sugerencias.some((s) => s.recomendada)
 
   return (
     <div className="border-b border-border bg-bg/40 px-4 py-4">
@@ -1048,7 +1232,7 @@ function InscribirEnCategoria({
               {caballo.modalidad ? ` · ${caballo.modalidad}` : ''}
               {meses != null ? ` · ${meses} meses el día de la competencia` : ''}
             </p>
-            {meses == null ? (
+            {!equitacion && meses == null ? (
               <p className="typo-meta mt-2 text-flag-red">
                 Este caballo no tiene fecha de nacimiento en el registro. Complétela antes de inscribirlo.
               </p>
@@ -1056,12 +1240,12 @@ function InscribirEnCategoria({
               <p className="typo-meta mt-2">Está fuera del rango que le pertenece.</p>
             ) : null}
           </div>
-          {meses != null ? (
+          {equitacion || meses != null ? (
             <>
               <div className="max-w-sm">
-                <span className="typo-label">Montador</span>
+                <span className="typo-label">{equitacion ? 'Niño o niña' : 'Montador'}</span>
                 <SelectorBusqueda
-                  busca={MONTADORES}
+                  busca={equitacion ? JINETES : MONTADORES}
                   valor={montador ?? ''}
                   etiqueta={montador ? formatNombre(montador) : ''}
                   onElegir={(opcion) => {
@@ -1077,14 +1261,24 @@ function InscribirEnCategoria({
             </>
           ) : null}
           <div className="flex flex-wrap items-center gap-3">
-            {meses != null ? (
+            {equitacion || meses != null ? (
               <button
                 type="button"
                 disabled={guardando}
                 className={`typo-btn rounded-[10px] px-4 py-2 disabled:opacity-60 ${corresponde ? 'bg-gold text-bg' : 'border border-border'}`}
                 onClick={async () => {
+                  if (equitacion && !montador) {
+                    setAviso('Elija al niño o a la niña. Sin esa persona no hay a quién darle los puntos.')
+                    return
+                  }
                   if (!corresponde && !preguntarFueraDeRango(caballo.nombre, categoria.nombre)) return
                   const otro = montadorRepetido(clases, categoria.codigo, montador)
+                  if (equitacion && otro) {
+                    setAviso(
+                      `${formatNombre(montador)} ya está en ${categoria.nombre} con ${formatNombre(otro.nombre)}.`,
+                    )
+                    return
+                  }
                   if (
                     otro &&
                     !window.confirm(
@@ -1310,6 +1504,7 @@ function EditarInscripcion({
   clases,
   fecha,
   catalogo,
+  equitacion = false,
   onCancelar,
   onGuardar,
 }: {
@@ -1318,6 +1513,7 @@ function EditarInscripcion({
   clases: ClaseCompetencia[]
   fecha: string
   catalogo: CategoriaCatalogo[]
+  equitacion?: boolean
   onCancelar: () => void
   onGuardar: (cambio: { categoria: CategoriaCatalogo | null; montador: string | null; pagado: boolean }) => Promise<void>
 }) {
@@ -1325,6 +1521,7 @@ function EditarInscripcion({
   const [montador, setMontador] = useState<string | null>(item.montador)
   const [pagado, setPagado] = useState(item.pagado)
   const [guardando, setGuardando] = useState(false)
+  const [aviso, setAviso] = useState<string | null>(null)
   // Antes de la votación se puede cambiar de categoría; después, solo montador y pago.
   const mueve = clase.fase === 'inscripcion' || clase.fase === 'prepista'
   const opciones = useMemo(() => {
@@ -1344,18 +1541,19 @@ function EditarInscripcion({
       const destino = clases.find((c) => c.eventoCodigo === codigoEvento)
       return !destino || destino.fase === 'inscripcion' || destino.fase === 'prepista'
     }
+    const actual = catalogo.find((c) => c.codigo === clase.eventoCodigo)
+    const visibles = catalogo.filter((c) => abierta(c.codigo) || c.codigo === actual?.codigo)
+    if (equitacion) return { propias: visibles, fuera: [] as CategoriaCatalogo[] }
     const aplicables = new Set(
       categoriasDelCaballo(caballo, fecha, catalogo).sugerencias
         .filter((s) => s.recomendada)
         .map((s) => s.categoria.codigo),
     )
-    const actual = catalogo.find((c) => c.codigo === clase.eventoCodigo)
-    const visibles = catalogo.filter((c) => abierta(c.codigo) || c.codigo === actual?.codigo)
     return {
       propias: visibles.filter((c) => aplicables.has(c.codigo)),
       fuera: visibles.filter((c) => !aplicables.has(c.codigo)),
     }
-  }, [item, fecha, catalogo, clase.eventoCodigo, clases])
+  }, [item, fecha, catalogo, clase.eventoCodigo, clases, equitacion])
   const destino = [...opciones.propias, ...opciones.fuera].find((c) => String(c.codigo) === codigo) ?? null
   const destinoFuera = destino != null && opciones.fuera.some((c) => c.codigo === destino.codigo)
   const cambiaCategoria = destino != null && destino.codigo !== clase.eventoCodigo
@@ -1409,9 +1607,9 @@ function EditarInscripcion({
           ) : null}
         </label>
         <div>
-          <span className="typo-label">Montador</span>
+          <span className="typo-label">{equitacion ? 'Niño o niña' : 'Montador'}</span>
           <SelectorBusqueda
-            busca={MONTADORES}
+            busca={equitacion ? JINETES : MONTADORES}
             valor={montador ?? ''}
             etiqueta={formatNombre(montador)}
             onElegir={(opcion) => setMontador(opcion?.valor ?? null)}
@@ -1428,9 +1626,18 @@ function EditarInscripcion({
           disabled={guardando}
           className="typo-btn rounded-[10px] bg-gold px-4 py-2 text-bg disabled:opacity-60"
           onClick={async () => {
-            if (cambiaCategoria && destinoFuera && destino && !preguntarFueraDeRango(item.nombre, destino.nombre)) return
+            if (equitacion && !montador) {
+              setAviso('Elija al niño o a la niña. Sin esa persona no hay a quién darle los puntos.')
+              return
+            }
+            if (!equitacion && cambiaCategoria && destinoFuera && destino && !preguntarFueraDeRango(item.nombre, destino.nombre)) return
             const evento = destino?.codigo ?? clase.eventoCodigo ?? 0
             const otro = montadorRepetido(clases, evento, montador, item.id)
+            if (equitacion && otro) {
+              setAviso(`${formatNombre(montador)} ya está en esa categoría con ${formatNombre(otro.nombre)}.`)
+              return
+            }
+            setAviso(null)
             if (
               otro &&
               !window.confirm(
@@ -1450,6 +1657,7 @@ function EditarInscripcion({
           Cancelar
         </button>
       </div>
+      {aviso ? <p className="typo-meta text-flag-red">{aviso}</p> : null}
     </div>
   )
 }

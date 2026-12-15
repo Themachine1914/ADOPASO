@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   deshacerSincronizacion,
+  esClaseEquitacion,
   etiquetaFase,
   resultadosCompetencia,
   sincronizarCompetencia,
@@ -86,6 +87,9 @@ export function ResultadosCompetencia({
             Revise el puesto y los puntos de cada categoría. Al sincronizar pasan a «Resultados» y al ranking: 1.º 10
             puntos, 2.º 7 y 3.º 5. En el gran campeonato son 40, 30, 20, 15, 10 y 5. Los puntos son para el caballo, el
             propietario, el criador y el montador.
+            {categorias.some((c) => esClaseEquitacion(c.categoria))
+              ? ' En jinetes y amazonas los puntos son solo del niño o de la niña: el caballo, el propietario y el criador quedan en cero, y esa clase no entra al gran campeonato.'
+              : ''}
           </p>
         </div>
         {sincronizada ? (
