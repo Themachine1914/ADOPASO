@@ -302,7 +302,7 @@ export const GUIA: CategoriaGuia[] = [
         pregunta: '¿Cómo inscribo jinetes y amazonas?',
         pasos: [
           'Registre al niño o a la niña en «Jinetes y amazonas» del menú, si todavía no está.',
-          'En la competencia, use el recuadro «Jinetes y amazonas».',
+          'En la competencia, dentro de «Inscribir un caballo», pulse «Jinetes y amazonas».',
           'Elija la clase por su edad (por ejemplo «Jinete infantil de 9 a 11 años»), el caballo y su nombre.',
           'Marque «Pagó la inscripción» si ya pagó y pulse «Inscribir».',
         ],
