@@ -155,6 +155,16 @@ export function mesesCumplidos(nacimiento: string | null | undefined, fecha: str
   return meses
 }
 
+/** Años cumplidos en esa fecha. El cumpleaños que todavía no llega no cuenta. */
+export function aniosCumplidos(nacimiento: string | null | undefined, fecha: string | null | undefined): number | null {
+  const n = partesFecha(nacimiento)
+  const f = partesFecha(fecha)
+  if (!n || !f) return null
+  let anios = f.anio - n.anio
+  if (f.mes < n.mes || (f.mes === n.mes && f.dia < n.dia)) anios -= 1
+  return anios
+}
+
 export function campeonatoDeMeses(meses: number | null): CampeonatoEdad | null {
   if (meses == null || meses < 31) return null
   if (meses <= 35) return 'proceso'
