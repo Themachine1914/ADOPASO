@@ -406,6 +406,37 @@ export async function listarCatalogoCategorias(): Promise<CategoriaCatalogo[]> {
     })
 }
 
+/** La clase es de equitación (jinetes o amazonas), no del ejemplar. */
+export function esClaseEquitacion(nombre: string | null | undefined): boolean {
+  return /^\s*(jinete|amazona)/i.test(nombre ?? '')
+}
+
+/** Clases de equitación, por edad del niño o de la niña. No se filtran por la edad del caballo. */
+export async function listarCatalogoEquitacion(): Promise<CategoriaCatalogo[]> {
+  const { data, error } = await supabase
+    .from('eventos')
+    .select('codigo, nombre, tipo, sexo, tiempo_desde, tiempo_hasta, jinete')
+    .order('codigo')
+  if (error) throw error
+  return (data ?? [])
+    .filter((row) => texto(row.jinete)?.toUpperCase() === 'X')
+    .map((row) => {
+      const nombre = String(row.nombre ?? '').replace(/\s+/g, ' ').trim()
+      return {
+        codigo: Number(row.codigo),
+        nombre,
+        sexo: sexoRegistro(texto(row.sexo)),
+        desde: Number(row.tiempo_desde),
+        hasta: Number(row.tiempo_hasta),
+        modalidad: null,
+      }
+    })
+    .sort((a, b) => {
+      const grupo = (a.sexo === 'M' ? 0 : 1) - (b.sexo === 'M' ? 0 : 1)
+      return grupo || a.desde - b.desde || a.codigo - b.codigo
+    })
+}
+
 /** Modalidades de competencia en que puede salir un caballo según la modalidad de su registro. */
 const MODALIDADES_POR_REGISTRO: Record<string, Modalidad[]> = {
   'Paso Fino': ['paso_fino', 'bellas_formas', 'performance', 'placer'],
