@@ -640,6 +640,26 @@ function DatosCompetencia({
   )
 }
 
+function preguntarFueraDeRango(nombre: string, categoria: string): boolean {
+  return window.confirm(
+    `${formatNombre(nombre)} está fuera del rango que le pertenece en ${categoria}. ¿Desea inscribirlo de todas formas?`,
+  )
+}
+
+/** Categorías que no le corresponden por sexo, edad o modalidad. */
+function categoriasQueNoAplican(
+  caballo: CaballoInscribible,
+  fecha: string,
+  catalogo: CategoriaCatalogo[],
+): CategoriaCatalogo[] {
+  const aplicables = new Set(
+    categoriasDelCaballo(caballo, fecha, catalogo).sugerencias
+      .filter((s) => s.recomendada)
+      .map((s) => s.categoria.codigo),
+  )
+  return catalogo.filter((c) => !aplicables.has(c.codigo))
+}
+
 /** Un solo recuadro. Jinetes y amazonas se abre con el botón, para no parecer otra inscripción. */
 function CuadroInscripcion({
   fecha,
@@ -709,6 +729,8 @@ function Inscripcion({
   const [aviso, setAviso] = useState<string | null>(null)
   const [ultimo, setUltimo] = useState<UltimoGrupo | null>(null)
   const [eleccion, setEleccion] = useState<{ clave: string; codigo: number } | null>(null)
+  const [mostrarOtras, setMostrarOtras] = useState(false)
+  const [otraCodigo, setOtraCodigo] = useState<number | null>(null)
   const montadorManual = useRef(false)
 
   // Último grupo en que compitió: se sugiere esa modalidad con la categoría de su edad de hoy.
@@ -761,6 +783,34 @@ function Inscripcion({
   const claveDefecto = `${caballo?.codigo ?? ''}|${ultimo?.modalidad ?? ''}|${recomendadas.map((s) => s.categoria.codigo).join(',')}`
   const categoriaCodigo = eleccion?.clave === claveDefecto ? eleccion.codigo : defecto
   const categoriaElegida = recomendadas.find((s) => s.categoria.codigo === categoriaCodigo)?.categoria ?? null
+  const otras = caballo && meses != null ? categoriasQueNoAplican(caballo, fecha, catalogo) : []
+  const otraCodigoEfectivo = otras.some((c) => c.codigo === otraCodigo) ? otraCodigo : (otras[0]?.codigo ?? null)
+  const otraElegida = otras.find((c) => c.codigo === otraCodigoEfectivo) ?? null
+  const listaOtrasVisible = mostrarOtras || (caballo != null && meses != null && recomendadas.length === 0)
+
+  async function inscribirEn(categoria: CategoriaCatalogo | null, fuera: boolean) {
+    if (!caballo || !categoria) return
+    setAviso(null)
+    if (fuera && !preguntarFueraDeRango(caballo.nombre, categoria.nombre)) return
+    const otro = montadorRepetido(clases, categoria.codigo, montador)
+    if (
+      otro &&
+      !window.confirm(
+        `${formatNombre(montador)} ya monta a ${formatNombre(otro.nombre)} en ${categoria.nombre}. Un montador no puede llevar dos caballos en la misma categoría. ¿Inscribir de todas formas?`,
+      )
+    ) {
+      return
+    }
+    try {
+      await onInscribir(categoria, caballo, pagado, montador)
+      setAviso(`${formatNombre(caballo.nombre)} quedó inscrito en ${categoria.nombre}.`)
+      setCaballo(null)
+      setBusqueda('')
+      setMostrarOtras(false)
+    } catch (err) {
+      setAviso(err instanceof Error ? err.message : 'No se pudo inscribir.')
+    }
+  }
 
   return (
     <>
@@ -788,6 +838,8 @@ function Inscripcion({
                 onClick={() => {
                   setCaballo(item)
                   setPagado(false)
+                  setMostrarOtras(false)
+                  setOtraCodigo(null)
                   montadorManual.current = false
                   setMontador(null)
                 }}
@@ -843,69 +895,89 @@ function Inscripcion({
             <p className="typo-meta mt-3 text-flag-red">
               Este caballo no tiene fecha de nacimiento en el registro. Complétela antes de inscribirlo.
             </p>
-          ) : recomendadas.length === 0 ? (
-            <p className="typo-meta mt-3 text-flag-red">Ninguna categoría corresponde a su modalidad, sexo y edad.</p>
           ) : (
             <>
               <label className="typo-meta mt-4 flex items-center gap-2">
                 <input type="checkbox" checked={pagado} onChange={(e) => setPagado(e.target.checked)} />
                 Pagó la inscripción
               </label>
-              <p className="typo-label mt-4">Categoría</p>
-              <ul className="mt-2 space-y-2">
-                {recomendadas.map(({ categoria, ultimoGrupo: delUltimo }) => {
-                  const marcada = categoria.codigo === categoriaCodigo
-                  return (
-                    <li key={categoria.codigo}>
-                      <label
-                        className={`flex cursor-pointer items-start gap-2 rounded-[10px] border px-3 py-2 ${marcada ? 'border-gold bg-gold/10' : 'border-border'}`}
-                      >
-                        <input
-                          type="radio"
-                          name={`categoria-${caballo.codigo}`}
-                          className="mt-1 accent-[#d4af37]"
-                          checked={marcada}
-                          onChange={() => setEleccion({ clave: claveDefecto, codigo: categoria.codigo })}
-                        />
-                        <span className="text-sm">
+              {recomendadas.length === 0 ? (
+                <p className="typo-meta mt-3 text-flag-red">Ninguna categoría corresponde a su modalidad, sexo y edad.</p>
+              ) : (
+                <>
+                  <p className="typo-label mt-4">Categoría</p>
+                  <ul className="mt-2 space-y-2">
+                    {recomendadas.map(({ categoria, ultimoGrupo: delUltimo }) => {
+                      const marcada = categoria.codigo === categoriaCodigo
+                      return (
+                        <li key={categoria.codigo}>
+                          <label
+                            className={`flex cursor-pointer items-start gap-2 rounded-[10px] border px-3 py-2 ${marcada ? 'border-gold bg-gold/10' : 'border-border'}`}
+                          >
+                            <input
+                              type="radio"
+                              name={`categoria-${caballo.codigo}`}
+                              className="mt-1 accent-[#d4af37]"
+                              checked={marcada}
+                              onChange={() => setEleccion({ clave: claveDefecto, codigo: categoria.codigo })}
+                            />
+                            <span className="text-sm">
+                              {categoria.nombre}
+                              {delUltimo && categoria.codigo === defecto ? (
+                                <span className="typo-caption ml-2 text-gold">Última en que compitió</span>
+                              ) : null}
+                            </span>
+                          </label>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                  <button
+                    type="button"
+                    className="typo-btn mt-4 rounded-[10px] bg-gold px-4 py-2 text-bg disabled:opacity-50"
+                    disabled={!categoriaElegida}
+                    onClick={() => void inscribirEn(categoriaElegida, false)}
+                  >
+                    Inscribir
+                  </button>
+                </>
+              )}
+              {otras.length > 0 && recomendadas.length > 0 ? (
+                <button
+                  type="button"
+                  className="typo-btn mt-3 rounded-[10px] border border-border px-4 py-2"
+                  onClick={() => setMostrarOtras((visible) => !visible)}
+                >
+                  {mostrarOtras ? 'Ocultar otras categorías' : 'Inscribir en otra categoría'}
+                </button>
+              ) : null}
+              {otras.length > 0 && listaOtrasVisible ? (
+                <div className="mt-3">
+                  <label className="block">
+                    <span className="typo-label">Otra categoría</span>
+                    <select
+                      value={otraCodigoEfectivo ?? ''}
+                      onChange={(e) => setOtraCodigo(Number(e.target.value))}
+                      className="mt-1 w-full rounded-[10px] border border-border bg-bg px-3 py-2 text-sm text-ink"
+                    >
+                      {otras.map((categoria) => (
+                        <option key={categoria.codigo} value={categoria.codigo}>
                           {categoria.nombre}
-                          {delUltimo && categoria.codigo === defecto ? (
-                            <span className="typo-caption ml-2 text-gold">Última en que compitió</span>
-                          ) : null}
-                        </span>
-                      </label>
-                    </li>
-                  )
-                })}
-              </ul>
-              <button
-                type="button"
-                className="typo-btn mt-4 rounded-[10px] bg-gold px-4 py-2 text-bg disabled:opacity-50"
-                disabled={!categoriaElegida}
-                onClick={async () => {
-                  if (!categoriaElegida) return
-                  setAviso(null)
-                  const otro = montadorRepetido(clases, categoriaElegida.codigo, montador)
-                  if (
-                    otro &&
-                    !window.confirm(
-                      `${formatNombre(montador)} ya monta a ${formatNombre(otro.nombre)} en ${categoriaElegida.nombre}. Un montador no puede llevar dos caballos en la misma categoría. ¿Inscribir de todas formas?`,
-                    )
-                  ) {
-                    return
-                  }
-                  try {
-                    await onInscribir(categoriaElegida, caballo, pagado, montador)
-                    setAviso(`${formatNombre(caballo.nombre)} quedó inscrito en ${categoriaElegida.nombre}.`)
-                    setCaballo(null)
-                    setBusqueda('')
-                  } catch (err) {
-                    setAviso(err instanceof Error ? err.message : 'No se pudo inscribir.')
-                  }
-                }}
-              >
-                Inscribir
-              </button>
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <p className="typo-caption mt-1 text-muted">Está fuera del rango que le pertenece.</p>
+                  <button
+                    type="button"
+                    className="typo-btn mt-3 rounded-[10px] border border-border px-4 py-2 disabled:opacity-50"
+                    disabled={!otraElegida}
+                    onClick={() => void inscribirEn(otraElegida, true)}
+                  >
+                    Inscribir de todas formas
+                  </button>
+                </div>
+              ) : null}
             </>
           )}
         </div>
@@ -1131,7 +1203,7 @@ function InscribirEnCategoria({
   const { meses, sugerencias } = caballo && !equitacion
     ? categoriasDelCaballo(caballo, fecha, [categoria])
     : { meses: null, sugerencias: [] }
-  const corresponde = equitacion || sugerencias.length > 0
+  const corresponde = equitacion || sugerencias.some((s) => s.recomendada)
 
   return (
     <div className="border-b border-border bg-bg/40 px-4 py-4">
@@ -1200,10 +1272,10 @@ function InscribirEnCategoria({
                 Este caballo no tiene fecha de nacimiento en el registro. Complétela antes de inscribirlo.
               </p>
             ) : !corresponde ? (
-              <p className="typo-meta mt-2 text-flag-red">Por su sexo o su edad, este caballo no corresponde a {categoria.nombre}.</p>
+              <p className="typo-meta mt-2">Está fuera del rango que le pertenece.</p>
             ) : null}
           </div>
-          {corresponde ? (
+          {equitacion || meses != null ? (
             <>
               <div className="max-w-sm">
                 <span className="typo-label">{equitacion ? 'Niño o niña' : 'Montador'}</span>
@@ -1224,16 +1296,17 @@ function InscribirEnCategoria({
             </>
           ) : null}
           <div className="flex flex-wrap items-center gap-3">
-            {corresponde ? (
+            {equitacion || meses != null ? (
               <button
                 type="button"
                 disabled={guardando}
-                className="typo-btn rounded-[10px] bg-gold px-4 py-2 text-bg disabled:opacity-60"
+                className={`typo-btn rounded-[10px] px-4 py-2 disabled:opacity-60 ${corresponde ? 'bg-gold text-bg' : 'border border-border'}`}
                 onClick={async () => {
                   if (equitacion && !montador) {
                     setAviso('Elija al niño o a la niña. Sin esa persona no hay a quién darle los puntos.')
                     return
                   }
+                  if (!corresponde && !preguntarFueraDeRango(caballo.nombre, categoria.nombre)) return
                   const otro = montadorRepetido(clases, categoria.codigo, montador)
                   if (equitacion && otro) {
                     setAviso(
@@ -1263,7 +1336,7 @@ function InscribirEnCategoria({
                   }
                 }}
               >
-                {guardando ? 'Inscribiendo…' : 'Inscribir aquí'}
+                {guardando ? 'Inscribiendo…' : corresponde ? 'Inscribir aquí' : 'Inscribir de todas formas'}
               </button>
             ) : null}
             <button type="button" className="typo-meta underline" onClick={() => setCaballo(null)}>
@@ -1503,15 +1576,21 @@ function EditarInscripcion({
       const destino = clases.find((c) => c.eventoCodigo === codigoEvento)
       return !destino || destino.fase === 'inscripcion' || destino.fase === 'prepista'
     }
-    const propias = equitacion
-      ? catalogo.filter((c) => abierta(c.codigo))
-      : categoriasDelCaballo(caballo, fecha, catalogo)
-          .sugerencias.map((s) => s.categoria)
-          .filter((c) => abierta(c.codigo))
     const actual = catalogo.find((c) => c.codigo === clase.eventoCodigo)
-    return actual && !propias.some((c) => c.codigo === actual.codigo) ? [actual, ...propias] : propias
+    const visibles = catalogo.filter((c) => abierta(c.codigo) || c.codigo === actual?.codigo)
+    if (equitacion) return { propias: visibles, fuera: [] as CategoriaCatalogo[] }
+    const aplicables = new Set(
+      categoriasDelCaballo(caballo, fecha, catalogo).sugerencias
+        .filter((s) => s.recomendada)
+        .map((s) => s.categoria.codigo),
+    )
+    return {
+      propias: visibles.filter((c) => aplicables.has(c.codigo)),
+      fuera: visibles.filter((c) => !aplicables.has(c.codigo)),
+    }
   }, [item, fecha, catalogo, clase.eventoCodigo, clases, equitacion])
-  const destino = opciones.find((c) => String(c.codigo) === codigo) ?? null
+  const destino = [...opciones.propias, ...opciones.fuera].find((c) => String(c.codigo) === codigo) ?? null
+  const destinoFuera = destino != null && opciones.fuera.some((c) => c.codigo === destino.codigo)
   const cambiaCategoria = destino != null && destino.codigo !== clase.eventoCodigo
 
   return (
@@ -1526,16 +1605,40 @@ function EditarInscripcion({
             onChange={(e) => setCodigo(e.target.value)}
             className="mt-1 w-full rounded-[10px] border border-border bg-bg px-3 py-2 text-ink disabled:opacity-60"
           >
-            {opciones.map((c) => (
-              <option key={c.codigo} value={c.codigo}>
-                {c.nombre}
-              </option>
-            ))}
+            {opciones.fuera.length > 0 ? (
+              <>
+                {opciones.propias.length > 0 ? (
+                  <optgroup label="Le corresponden">
+                    {opciones.propias.map((c) => (
+                      <option key={c.codigo} value={c.codigo}>
+                        {c.nombre}
+                      </option>
+                    ))}
+                  </optgroup>
+                ) : null}
+                <optgroup label="Fuera del rango">
+                  {opciones.fuera.map((c) => (
+                    <option key={c.codigo} value={c.codigo}>
+                      {c.nombre}
+                    </option>
+                  ))}
+                </optgroup>
+              </>
+            ) : (
+              opciones.propias.map((c) => (
+                <option key={c.codigo} value={c.codigo}>
+                  {c.nombre}
+                </option>
+              ))
+            )}
           </select>
           {!mueve ? (
             <span className="typo-meta mt-1 block">La categoría ya está en juzgamiento; no se puede cambiar.</span>
           ) : cambiaCategoria ? (
-            <span className="typo-meta mt-1 block">Queda sin número: después de guardar, pulse «Numerar los nuevos» en su nueva categoría.</span>
+            <span className="typo-meta mt-1 block">
+              {destinoFuera ? 'Está fuera del rango que le pertenece. ' : ''}
+              Queda sin número: después de guardar, pulse «Numerar los nuevos» en su nueva categoría.
+            </span>
           ) : null}
         </label>
         <div>
@@ -1562,6 +1665,7 @@ function EditarInscripcion({
               setAviso('Elija al niño o a la niña. Sin esa persona no hay a quién darle los puntos.')
               return
             }
+            if (!equitacion && cambiaCategoria && destinoFuera && destino && !preguntarFueraDeRango(item.nombre, destino.nombre)) return
             const evento = destino?.codigo ?? clase.eventoCodigo ?? 0
             const otro = montadorRepetido(clases, evento, montador, item.id)
             if (equitacion && otro) {
