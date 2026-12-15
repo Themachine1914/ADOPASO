@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
-import { categoriaPorSlug, type Categoria, type TipoColumna } from '../../admin/categorias'
+import { categoriaPorSlug, type Categoria, type Columna } from '../../admin/categorias'
 import { EmptyState } from '../../components/EmptyState'
 import { AyudaGuia } from '../../components/AyudaGuia'
 import { PageHeader } from '../../components/PageHeader'
@@ -31,10 +31,12 @@ export function AdminCategoria() {
   return <VistaCategoria key={categoria.slug} categoria={categoria} esAdmin={perfil?.rol === 'admin'} />
 }
 
-function celda(valor: unknown, tipo?: TipoColumna): string {
-  if (valor === null || valor === undefined || valor === '') return '—'
-  if (tipo === 'fecha') return formatDate(String(valor))
-  if (tipo === 'si_no') return valor ? 'Sí' : '—'
+function celda(valor: unknown, col: Columna): string {
+  if (valor === null || valor === undefined || valor === '') return col.vacio ?? '—'
+  const etiqueta = col.etiquetas?.[String(valor)]
+  if (etiqueta) return etiqueta
+  if (col.tipo === 'fecha') return formatDate(String(valor))
+  if (col.tipo === 'si_no') return valor ? 'Sí' : '—'
   return String(valor)
 }
 
@@ -44,6 +46,10 @@ function etiquetaCampo(clave: string): string {
 }
 
 function ValorCampo({ clave, valor }: { clave: string; valor: unknown }) {
+  if (clave === 'clasificacion') {
+    if (valor === 'jinete') return 'Jinete'
+    if (valor === 'amazona') return 'Amazona'
+  }
   if (clave === 'ancestros') {
     const lineas = describirAncestros(valor)
     if (lineas.length === 0) return '—'
@@ -94,6 +100,7 @@ function VistaCategoria({ categoria, esAdmin }: { categoria: Categoria; esAdmin:
 
     const pk = ['caballos', 'eventos', 'programa'].includes(categoria.tabla) ? 'codigo' : 'id'
     let consulta = supabase.from(categoria.tabla).select('*', { count: 'exact' })
+    if (categoria.filtroLista) consulta = consulta.in(categoria.filtroLista.columna, categoria.filtroLista.valores)
 
     const limpio = busqueda.replace(/[,()%*_\\"]/g, ' ').trim()
     if (limpio) {
@@ -201,7 +208,9 @@ function VistaCategoria({ categoria, esAdmin }: { categoria: Categoria; esAdmin:
           description={
             filtrando
               ? 'Pruebe con otra búsqueda o quite el filtro de año.'
-              : 'Esta categoría está vacía. Cuando se importen los datos aparecerán aquí.'
+              : categoria.filtroLista
+                ? 'Registre el primero con el botón de arriba.'
+                : 'Esta categoría está vacía. Cuando se importen los datos aparecerán aquí.'
           }
         />
       ) : (
@@ -229,7 +238,7 @@ function VistaCategoria({ categoria, esAdmin }: { categoria: Categoria; esAdmin:
                   >
                     {categoria.columnas.map((col) => (
                       <td key={col.clave} className="typo-meta whitespace-nowrap px-4 py-3">
-                        {celda(fila[col.clave], col.tipo)}
+                        {celda(fila[col.clave], col)}
                       </td>
                     ))}
                   </tr>

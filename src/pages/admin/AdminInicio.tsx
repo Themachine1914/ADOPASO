@@ -15,7 +15,9 @@ export function AdminInicio() {
     let vigente = true
     Promise.all(
       visibles.map(async (c) => {
-        const { count, error } = await supabase.from(c.tabla).select('*', { count: 'exact', head: true })
+        let consulta = supabase.from(c.tabla).select('*', { count: 'exact', head: true })
+        if (c.filtroLista) consulta = consulta.in(c.filtroLista.columna, c.filtroLista.valores)
+        const { count, error } = await consulta
         return [c.slug, error ? null : count] as const
       }),
     ).then((pares) => {

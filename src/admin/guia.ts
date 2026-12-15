@@ -238,6 +238,16 @@ export const GUIA: CategoriaGuia[] = [
         enlace: { to: '/ranking', label: 'Abrir el Ranking' },
       },
       {
+        pregunta: '¿Cómo registro un jinete o una amazona?',
+        pasos: [
+          'Abra «Jinetes y amazonas» en el menú y pulse «+ Registrar jinete o amazona».',
+          'Escriba el nombre y elija «Jinete» o «Amazona». Complete el contacto y pulse «Registrar».',
+          'Esa misma persona aparece en «Montadores», con la clasificación Jinete o Amazona.',
+        ],
+        nota: 'Para corregir el nombre o el teléfono, pulse la fila en «Jinetes y amazonas» o en «Montadores» y luego «Editar». Es la misma ficha. Si en Montadores deja la clasificación en blanco, deja de salir en Jinetes y amazonas.',
+        enlace: { to: '/admin/jinetes-amazonas', label: 'Abrir Jinetes y amazonas' },
+      },
+      {
         pregunta: '¿Cómo registro un socio, criador, montador o juez nuevo?',
         pasos: [
           'Abra la sección (por ejemplo «Socios») y pulse «+ Registrar socio».',
@@ -287,6 +297,16 @@ export const GUIA: CategoriaGuia[] = [
           'Pulse «Inscribir».',
         ],
         nota: 'Si el caballo no tiene fecha de nacimiento en el registro, no se puede inscribir: complétela primero en «Registro de caballos». Si se equivocó, pulse «Editar» en la lista de inscritos: cambia la categoría, el montador o el pago sin borrar la inscripción. La categoría solo se cambia hasta la pre-pista; después hay que volver a numerar. Si quita el único caballo de una categoría, la categoría se borra sola.',
+      },
+      {
+        pregunta: '¿Cómo inscribo jinetes y amazonas?',
+        pasos: [
+          'Registre al niño o a la niña en «Jinetes y amazonas» del menú, si todavía no está.',
+          'En la competencia, use el recuadro «Jinetes y amazonas».',
+          'Elija la clase por su edad (por ejemplo «Jinete infantil de 9 a 11 años»), el caballo y su nombre.',
+          'Marque «Pagó la inscripción» si ya pagó y pulse «Inscribir».',
+        ],
+        nota: 'La clase se numera, se juzga en vivo, a mano o digitando resultados, igual que las de caballos. Los puntos (1.º 10, 2.º 7 y 3.º 5) son solo del niño o de la niña. El caballo, el propietario y el criador quedan en cero, y la clase no entra al gran campeonato. Un mismo niño o niña no puede salir dos veces en la misma clase.',
       },
       {
         pregunta: '3. ¿Cómo cierro la inscripción y numero los caballos?',
@@ -421,7 +441,7 @@ export const GUIA: CategoriaGuia[] = [
           'Cuando la mesa técnica cierre todas las categorías, abra la competencia y baje a «Resultados».',
           'Revise cada categoría: puesto, número, caballo, propietario, criador, montador y puntos (1.º 10, 2.º 7 y 3.º 5). Lea los avisos: categorías sin cerrar, categorías sin ganador o premiados sin montador.',
           'Si todo está bien, pulse «Sincronizar con el ranking» y confirme.',
-          'Los resultados pasan a «Resultados» y al ranking público: caballos, expositores, criadores y montadores. La competencia queda finalizada.',
+          'Los resultados pasan a «Resultados» y al ranking público: caballos, expositores, criadores y montadores. En jinetes y amazonas, los puntos van solo a esa persona, en su clase. La competencia queda finalizada.',
         ],
         nota: 'Entran todos los que asistieron; los que no asistieron no cuentan. Si encuentra un error después, pulse «Deshacer sincronización», corrija y vuelva a sincronizar. Una competencia sincronizada no se puede eliminar, y una simulación nunca se sincroniza.',
       },
