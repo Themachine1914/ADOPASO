@@ -1,4 +1,4 @@
-import { mesesCumplidos, modalidadDeClase, sexoRegistro, type Modalidad } from './campeonato'
+import { aniosCumplidos, mesesCumplidos, modalidadDeClase, sexoRegistro, type Modalidad } from './campeonato'
 import { enMayusculas } from './format'
 import { normalize } from './normalize'
 import { ETIQUETA_GRAN, lugaresCapturados, LUGARES_GRAN, LUGARES_PUESTO } from './computo'
@@ -409,6 +409,43 @@ export async function listarCatalogoCategorias(): Promise<CategoriaCatalogo[]> {
 /** La clase es de equitación (jinetes o amazonas), no del ejemplar. */
 export function esClaseEquitacion(nombre: string | null | undefined): boolean {
   return /^\s*(jinete|amazona)/i.test(nombre ?? '')
+}
+
+export interface FichaJinete {
+  nombre: string
+  clasificacion: 'jinete' | 'amazona' | null
+  nacimiento: string | null
+}
+
+/** Ficha de equitación guardada con ese nombre. El ranking agrupa por nombre. */
+export async function fichaJinete(nombre: string): Promise<FichaJinete | null> {
+  const limpio = nombre.trim()
+  if (!limpio) return null
+  const { data, error } = await supabase
+    .from('montadores')
+    .select('nombre, clasificacion, fecha_nacimiento')
+    .eq('nombre', limpio)
+    .in('clasificacion', ['jinete', 'amazona'])
+    .limit(1)
+    .maybeSingle()
+  if (error) throw error
+  if (!data) return null
+  const clasificacion = data.clasificacion === 'jinete' || data.clasificacion === 'amazona' ? data.clasificacion : null
+  const nacimiento = data.fecha_nacimiento ? String(data.fecha_nacimiento).slice(0, 10) : null
+  return { nombre: String(data.nombre), clasificacion, nacimiento }
+}
+
+/** Clase de equitación según la edad cumplida el día de la competencia y si es jinete o amazona. */
+export function clasePorEdad(
+  catalogo: CategoriaCatalogo[],
+  ficha: FichaJinete,
+  fecha: string,
+): { anios: number; categoria: CategoriaCatalogo | null } | null {
+  const anios = aniosCumplidos(ficha.nacimiento, fecha)
+  if (anios == null) return null
+  const sexo = ficha.clasificacion === 'amazona' ? 'H' : ficha.clasificacion === 'jinete' ? 'M' : null
+  const categoria = sexo ? catalogo.find((c) => c.sexo === sexo && anios >= c.desde && anios <= c.hasta) ?? null : null
+  return { anios, categoria }
 }
 
 /** Clases de equitación, por edad del niño o de la niña. No se filtran por la edad del caballo. */

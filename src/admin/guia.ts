@@ -241,7 +241,7 @@ export const GUIA: CategoriaGuia[] = [
         pregunta: '¿Cómo registro un jinete o una amazona?',
         pasos: [
           'Abra «Jinetes y amazonas» en el menú y pulse «+ Registrar jinete o amazona».',
-          'Escriba el nombre y elija «Jinete» o «Amazona». Complete el contacto y pulse «Registrar».',
+          'Escriba el nombre, elija «Jinete» o «Amazona» y la fecha de nacimiento. Complete el contacto y pulse «Registrar».',
           'Esa misma persona aparece en «Montadores», con la clasificación Jinete o Amazona.',
         ],
         nota: 'Para corregir el nombre o el teléfono, pulse la fila en «Jinetes y amazonas» o en «Montadores» y luego «Editar». Es la misma ficha. Si en Montadores deja la clasificación en blanco, deja de salir en Jinetes y amazonas.',
@@ -304,7 +304,8 @@ export const GUIA: CategoriaGuia[] = [
         pasos: [
           'Registre al niño o a la niña en «Jinetes y amazonas» del menú, si todavía no está.',
           'En la competencia, dentro de «Inscribir un caballo», pulse «Jinetes y amazonas».',
-          'Elija la clase por su edad (por ejemplo «Jinete infantil de 9 a 11 años»), el caballo y su nombre.',
+          'En «Niño o niña» búsquelo, o pulse «Agregar niño o niña» y escriba el nombre, si es jinete o amazona, y la fecha de nacimiento.',
+          'La clase se marca sola con la edad que tendrá ese día. Puede cambiarla si hace falta. Elija el caballo.',
           'Marque «Pagó la inscripción» si ya pagó y pulse «Inscribir».',
         ],
         nota: 'La clase se numera, se juzga en vivo, a mano o digitando resultados, igual que las de caballos. Los puntos (1.º 10, 2.º 7 y 3.º 5) son solo del niño o de la niña. El caballo, el propietario y el criador quedan en cero, y la clase no entra al gran campeonato. Un mismo niño o niña no puede salir dos veces en la misma clase.',

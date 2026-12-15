@@ -108,6 +108,13 @@ const CAMPO_CLASIFICACION: CampoForm = {
   opciones: CLASIFICACION_EQUITACION,
 }
 
+const CAMPO_NACIMIENTO: CampoForm = {
+  clave: 'fecha_nacimiento',
+  etiqueta: 'Fecha de nacimiento',
+  tipo: 'fecha',
+  ayuda: 'Con esta fecha se calcula la edad el día de la competencia y la clase que le corresponde.',
+}
+
 const CAMPOS_PERSONA: CampoForm[] = [
   { clave: 'codigo', etiqueta: 'Código', tipo: 'numero', requerido: true, ayuda: 'Se sugiere el siguiente número libre.' },
   { clave: 'nombre', etiqueta: 'Nombre completo', requerido: true, completo: true },
@@ -458,6 +465,7 @@ export const CATEGORIAS: Categoria[] = [
         ...CAMPO_CLASIFICACION,
         ayuda: 'Déjelo en blanco si monta en las clases de caballos. Jinete o Amazona si compite en equitación.',
       },
+      CAMPO_NACIMIENTO,
       ...CAMPOS_PERSONA.slice(2),
     ],
     columnas: [
@@ -481,6 +489,7 @@ export const CATEGORIAS: Categoria[] = [
     formulario: [
       ...CAMPOS_PERSONA.slice(0, 2),
       { ...CAMPO_CLASIFICACION, requerido: true },
+      { ...CAMPO_NACIMIENTO, requerido: true },
       ...CAMPOS_PERSONA.slice(2),
     ],
     descripcion: 'Niños y niñas que compiten en equitación. La misma ficha aparece en Montadores, con esta clasificación.',
@@ -491,6 +500,7 @@ export const CATEGORIAS: Categoria[] = [
       { clave: 'codigo', etiqueta: 'Código', tipo: 'numero' },
       { clave: 'nombre', etiqueta: 'Nombre' },
       { clave: 'clasificacion', etiqueta: 'Clasificación', etiquetas: ETIQUETAS_CLASIFICACION },
+      { clave: 'fecha_nacimiento', etiqueta: 'Nacimiento', tipo: 'fecha' },
       ...CONTACTO,
     ],
     busqueda: ['nombre', 'celular', 'email', 'residencia', 'direccion'],

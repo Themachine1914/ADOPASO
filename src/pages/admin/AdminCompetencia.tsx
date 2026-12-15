@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { AyudaGuia } from '../../components/AyudaGuia'
 import { SearchInput } from '../../components/SearchInput'
-import type { BuscaLista } from '../../admin/categorias'
+import { categoriaPorSlug, type BuscaLista } from '../../admin/categorias'
 import { useAuth } from '../../lib/auth-context'
 import {
   borrarAcceso,
@@ -18,7 +18,10 @@ import {
   enlaceWhatsApp,
   etiquetaAcceso,
   etiquetaJuez,
+  clasePorEdad,
   esClaseEquitacion,
+  fichaJinete,
+  type FichaJinete,
   etiquetaFase,
   faseDeCategoria,
   finalizarCompetencia,
@@ -44,8 +47,10 @@ import {
 import { enMayusculas, formatFechaEmision, formatNombre } from '../../lib/format'
 import { matchesSearch, normalize } from '../../lib/normalize'
 import { listarJueces, type JuezCatalogo } from '../../lib/juzgamiento'
+import { leerRegistro } from '../../lib/registro'
 import { cerrarSimulacion } from '../../lib/simulacion'
 import { BotonFormularioDireccion } from './FormularioDireccion'
+import { FormularioRegistro } from './FormularioRegistro'
 import { ResultadosCompetencia } from './ResultadosCompetencia'
 import { SelectorBusqueda } from './SelectorBusqueda'
 
@@ -330,6 +335,7 @@ export function AdminCompetencia() {
                     clase={clase}
                     categoria={categoriaClase}
                     equitacion={esEquitacion}
+                    catalogoEquitacion={catalogoEquitacion}
                     clases={clases}
                     fecha={competencia.fecha}
                     onCerrar={() => setAgregando(null)}
@@ -660,6 +666,111 @@ function categoriasQueNoAplican(
   return catalogo.filter((c) => !aplicables.has(c.codigo))
 }
 
+/** Buscador de equitación, con alta y la edad calculada el día de la competencia. */
+function SelectorJinete({
+  valor,
+  fecha,
+  catalogo,
+  onElegir,
+  onClase,
+}: {
+  valor: string | null
+  fecha: string
+  catalogo: CategoriaCatalogo[]
+  onElegir: (nombre: string | null) => void
+  /** Solo cuando la persona se elige o se crea: marca la clase que le toca por edad. */
+  onClase?: (categoria: CategoriaCatalogo) => void
+}) {
+  const [ficha, setFicha] = useState<FichaJinete | null>(null)
+  const [alta, setAlta] = useState(false)
+  const categoriaAlta = categoriaPorSlug('jinetes-amazonas')
+  const edad = ficha ? clasePorEdad(catalogo, ficha, fecha) : null
+
+  useEffect(() => {
+    if (!valor) {
+      setFicha(null)
+      return
+    }
+    let vigente = true
+    fichaJinete(valor)
+      .then((encontrada) => {
+        if (vigente) setFicha(encontrada)
+      })
+      .catch(() => {
+        if (vigente) setFicha(null)
+      })
+    return () => {
+      vigente = false
+    }
+  }, [valor])
+
+  function sugerir(encontrada: FichaJinete | null) {
+    const calculo = encontrada ? clasePorEdad(catalogo, encontrada, fecha) : null
+    if (calculo?.categoria && onClase) onClase(calculo.categoria)
+  }
+
+  return (
+    <>
+      <SelectorBusqueda
+        busca={JINETES}
+        valor={valor ?? ''}
+        etiqueta={valor ? formatNombre(valor) : ''}
+        onElegir={(opcion) => {
+          const nombre = opcion?.valor ?? null
+          onElegir(nombre)
+          if (!nombre) {
+            setFicha(null)
+            return
+          }
+          void fichaJinete(nombre)
+            .then((encontrada) => {
+              setFicha(encontrada)
+              sugerir(encontrada)
+            })
+            .catch(() => setFicha(null))
+        }}
+        onCrear={() => setAlta(true)}
+      />
+      <button type="button" className="typo-meta mt-1 text-gold underline" onClick={() => setAlta(true)}>
+        Agregar niño o niña
+      </button>
+      {valor && edad ? (
+        <p className="typo-caption mt-1 text-muted">
+          {edad.anios === 1 ? '1 año' : `${edad.anios} años`} el día de la competencia.
+          {edad.categoria ? ` Le corresponde ${edad.categoria.nombre}.` : ' No hay una clase para esa edad.'}
+        </p>
+      ) : valor ? (
+        <p className="typo-caption mt-1 text-muted">
+          Esta ficha no tiene fecha de nacimiento. Edítela para calcular la clase.
+        </p>
+      ) : null}
+      {alta && categoriaAlta ? (
+        <FormularioRegistro
+          categoria={categoriaAlta}
+          fila={null}
+          tituloForzado="Nuevo jinete o amazona"
+          onCerrar={() => setAlta(false)}
+          onGuardado={(clave) => {
+            void leerRegistro('montadores', 'id', clave, ['nombre', 'clasificacion', 'fecha_nacimiento']).then((row) => {
+              setAlta(false)
+              const nombre = row?.nombre ?? ''
+              if (!nombre) return
+              const creada: FichaJinete = {
+                nombre,
+                clasificacion: row?.clasificacion === 'amazona' || row?.clasificacion === 'jinete' ? row.clasificacion : null,
+                nacimiento: row?.fecha_nacimiento ? row.fecha_nacimiento.slice(0, 10) : null,
+              }
+              setFicha(creada)
+              onElegir(nombre)
+              sugerir(creada)
+            })
+          }}
+        />
+      ) : null}
+    </>
+  )
+}
+
 /** Un solo recuadro. Jinetes y amazonas se abre con el botón, para no parecer otra inscripción. */
 function CuadroInscripcion({
   fecha,
@@ -697,7 +808,12 @@ function CuadroInscripcion({
         ) : null}
       </div>
       {equitacion ? (
-        <InscripcionEquitacion catalogo={catalogoEquitacion} clases={clases} onInscribir={onInscribir} />
+        <InscripcionEquitacion
+          fecha={fecha}
+          catalogo={catalogoEquitacion}
+          clases={clases}
+          onInscribir={onInscribir}
+        />
       ) : (
         <Inscripcion fecha={fecha} catalogo={catalogo} clases={clases} onInscribir={onInscribir} />
       )}
@@ -989,10 +1105,12 @@ function Inscripcion({
 
 /** Inscripción de equitación: la clase es por la edad del niño o de la niña, no del caballo. */
 function InscripcionEquitacion({
+  fecha,
   catalogo,
   clases,
   onInscribir,
 }: {
+  fecha: string
   catalogo: CategoriaCatalogo[]
   clases: ClaseCompetencia[]
   onInscribir: (
@@ -1034,8 +1152,7 @@ function InscripcionEquitacion({
   return (
     <>
       <p className="typo-meta mt-3">
-        Elija la clase por la edad del niño o de la niña, el caballo y la persona. Los puntos son solo de esa persona.
-        Créela antes en «Jinetes y amazonas» del menú.
+        Elija el caballo y el niño o la niña. Si no está, agréguelo aquí con su fecha de nacimiento: la clase se marca sola. Los puntos son solo de esa persona.
       </p>
       <label className="mt-4 block max-w-lg">
         <span className="typo-label">Clase</span>
@@ -1091,11 +1208,12 @@ function InscripcionEquitacion({
       ) : null}
       <div className="mt-4 max-w-sm">
         <span className="typo-label">Niño o niña</span>
-        <SelectorBusqueda
-          busca={JINETES}
-          valor={montador ?? ''}
-          etiqueta={montador ? formatNombre(montador) : ''}
-          onElegir={(opcion) => setMontador(opcion?.valor ?? null)}
+        <SelectorJinete
+          valor={montador}
+          fecha={fecha}
+          catalogo={catalogo}
+          onElegir={setMontador}
+          onClase={(clase) => setCodigo(String(clase.codigo))}
         />
       </div>
       <label className="typo-meta mt-4 flex items-center gap-2">
@@ -1147,6 +1265,7 @@ function InscribirEnCategoria({
   clase,
   categoria,
   equitacion = false,
+  catalogoEquitacion = [],
   clases,
   fecha,
   onCerrar,
@@ -1155,6 +1274,7 @@ function InscribirEnCategoria({
   clase: ClaseCompetencia
   categoria: CategoriaCatalogo
   equitacion?: boolean
+  catalogoEquitacion?: CategoriaCatalogo[]
   clases: ClaseCompetencia[]
   fecha: string
   onCerrar: () => void
@@ -1279,15 +1399,27 @@ function InscribirEnCategoria({
             <>
               <div className="max-w-sm">
                 <span className="typo-label">{equitacion ? 'Niño o niña' : 'Montador'}</span>
-                <SelectorBusqueda
-                  busca={equitacion ? JINETES : MONTADORES}
-                  valor={montador ?? ''}
-                  etiqueta={montador ? formatNombre(montador) : ''}
-                  onElegir={(opcion) => {
-                    montadorManual.current = true
-                    setMontador(opcion?.valor ?? null)
-                  }}
-                />
+                {equitacion ? (
+                  <SelectorJinete
+                    valor={montador}
+                    fecha={fecha}
+                    catalogo={catalogoEquitacion}
+                    onElegir={(nombre) => {
+                      montadorManual.current = true
+                      setMontador(nombre)
+                    }}
+                  />
+                ) : (
+                  <SelectorBusqueda
+                    busca={MONTADORES}
+                    valor={montador ?? ''}
+                    etiqueta={montador ? formatNombre(montador) : ''}
+                    onElegir={(opcion) => {
+                      montadorManual.current = true
+                      setMontador(opcion?.valor ?? null)
+                    }}
+                  />
+                )}
               </div>
               <label className="typo-meta flex items-center gap-2">
                 <input type="checkbox" checked={pagado} onChange={(e) => setPagado(e.target.checked)} />
@@ -1643,12 +1775,22 @@ function EditarInscripcion({
         </label>
         <div>
           <span className="typo-label">{equitacion ? 'Niño o niña' : 'Montador'}</span>
-          <SelectorBusqueda
-            busca={equitacion ? JINETES : MONTADORES}
-            valor={montador ?? ''}
-            etiqueta={formatNombre(montador)}
-            onElegir={(opcion) => setMontador(opcion?.valor ?? null)}
-          />
+          {equitacion ? (
+            <SelectorJinete
+              valor={montador}
+              fecha={fecha}
+              catalogo={catalogo}
+              onElegir={setMontador}
+              onClase={mueve ? (claseEdad) => setCodigo(String(claseEdad.codigo)) : undefined}
+            />
+          ) : (
+            <SelectorBusqueda
+              busca={MONTADORES}
+              valor={montador ?? ''}
+              etiqueta={formatNombre(montador)}
+              onElegir={(opcion) => setMontador(opcion?.valor ?? null)}
+            />
+          )}
         </div>
       </div>
       <label className="typo-meta flex items-center gap-2">
