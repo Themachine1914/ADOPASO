@@ -285,6 +285,7 @@ export const GUIA: CategoriaGuia[] = [
           'El campo «Montador» trae a quien montó el caballo en esa última salida. Cámbielo si esta vez lo monta otra persona. Sin montador, esa persona no recibe sus puntos. Si ya monta otro caballo en la misma categoría, el sistema avisa antes de inscribir.',
           'Marque «Pagó la inscripción» si ya pagó.',
           'Pulse «Inscribir».',
+          'Si hay que dejarlo en una categoría que no le corresponde, pulse «Inscribir en otra categoría», elíjala y confirme la pregunta.',
         ],
         nota: 'Si el caballo no tiene fecha de nacimiento en el registro, no se puede inscribir: complétela primero en «Registro de caballos». Si se equivocó, pulse «Editar» en la lista de inscritos: cambia la categoría, el montador o el pago sin borrar la inscripción. La categoría solo se cambia hasta la pre-pista; después hay que volver a numerar. Si quita el único caballo de una categoría, la categoría se borra sola.',
       },
