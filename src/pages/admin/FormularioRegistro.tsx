@@ -4,6 +4,7 @@ import {
   buscarNombre,
   caballoConDato,
   cargarOpciones,
+  guardarReferencia,
   guardarRegistro,
   leerRegistro,
   nombreCategoriaCaballo,
@@ -26,6 +27,13 @@ interface Alta {
   categoria: Categoria
   fijos?: Valores
   padresOpcionales?: boolean
+  titulo: string
+}
+
+interface Referencia {
+  campo: string
+  sexo: 'M' | 'H'
+  nombre: string
   titulo: string
 }
 
@@ -63,6 +71,9 @@ export function FormularioRegistro({
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [alta, setAlta] = useState<Alta | null>(null)
+  const [referencia, setReferencia] = useState<Referencia | null>(null)
+  const [errorReferencia, setErrorReferencia] = useState<string | null>(null)
+  const [guardandoReferencia, setGuardandoReferencia] = useState(false)
 
   useEffect(() => {
     let vigente = true
@@ -88,12 +99,18 @@ export function FormularioRegistro({
 
   useEffect(() => {
     const alTeclear = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || guardando || alta || document.querySelector('[data-buscador-abierto]')) return
+      if (e.key !== 'Escape' || guardando || guardandoReferencia || alta || document.querySelector('[data-buscador-abierto]')) {
+        return
+      }
+      if (referencia) {
+        setReferencia(null)
+        return
+      }
       onCerrar()
     }
     window.addEventListener('keydown', alTeclear)
     return () => window.removeEventListener('keydown', alTeclear)
-  }, [onCerrar, guardando, alta])
+  }, [onCerrar, guardando, guardandoReferencia, alta, referencia])
 
   function cambiar(clave: string, valor: string) {
     setValores((v) => ({ ...v, [clave]: valor }))
@@ -133,6 +150,41 @@ export function FormularioRegistro({
       ...(copia ? { [copia]: opcion?.etiqueta ?? '' } : {}),
     }))
     setError(null)
+  }
+
+  function pedirReferencia(campo: CampoForm, nombreEscrito: string) {
+    const crear = campo.buscaLista?.crear
+    if (!crear?.soloNombre || !crear.sexo) return
+    setErrorReferencia(null)
+    setReferencia({
+      campo: campo.clave,
+      sexo: crear.sexo,
+      nombre: nombreEscrito,
+      titulo: crear.sexo === 'H' ? 'Nueva madre, solo con nombre' : 'Nuevo padre, solo con nombre',
+    })
+  }
+
+  async function confirmarReferencia(event: FormEvent) {
+    event.preventDefault()
+    if (!referencia) return
+    const nombre = referencia.nombre.trim()
+    if (!nombre) {
+      setErrorReferencia('Falta el nombre.')
+      return
+    }
+    const campo = campos.find((item) => item.clave === referencia.campo)
+    if (!campo) return
+    setErrorReferencia(null)
+    setGuardandoReferencia(true)
+    try {
+      const creado = await guardarReferencia(nombre, referencia.sexo)
+      elegirLista(campo, { valor: creado.codigo, etiqueta: creado.nombre, extra: 'Información incompleta' })
+      setReferencia(null)
+    } catch (err) {
+      setErrorReferencia(err instanceof Error ? err.message : 'No se pudo guardar la referencia.')
+    } finally {
+      setGuardandoReferencia(false)
+    }
   }
 
   function pedirAlta(campo: CampoForm) {
@@ -225,7 +277,7 @@ export function FormularioRegistro({
       <div
         className="fixed inset-0 flex justify-end bg-black/60"
         style={{ zIndex: 50 + nivel * 10 }}
-        onClick={() => (guardando || alta ? undefined : onCerrar())}
+        onClick={() => (guardando || guardandoReferencia || alta || referencia ? undefined : onCerrar())}
         role="dialog"
         aria-modal="true"
         aria-label={titulo}
@@ -306,6 +358,9 @@ export function FormularioRegistro({
                       disabled={guardando}
                       onElegir={(opcion) => elegirLista(campo, opcion)}
                       onCrear={campo.buscaLista.crear ? () => pedirAlta(campo) : undefined}
+                      onCrearSoloNombre={
+                        campo.buscaLista.crear?.soloNombre ? (nombre) => pedirReferencia(campo, nombre) : undefined
+                      }
                     />
                   ) : campo.tipo === 'area' ? (
                     <textarea
@@ -385,6 +440,60 @@ export function FormularioRegistro({
           </div>
         </form>
       </div>
+      {referencia ? (
+        <div
+          className="fixed inset-0 flex items-center justify-center bg-black/70 p-4"
+          style={{ zIndex: 60 + nivel * 10 }}
+          role="dialog"
+          aria-modal="true"
+          aria-label={referencia.titulo}
+        >
+          <form
+            onSubmit={confirmarReferencia}
+            className="w-full max-w-md rounded-[16px] border border-border bg-surface p-6"
+          >
+            <h2 className="typo-name-lg">{referencia.titulo}</h2>
+            <p className="typo-caption mt-2">
+              Se guarda solo el nombre, con un código REF-. La ficha queda como información incompleta: entra al
+              árbol genealógico y no sale en el directorio público. El sexo queda{' '}
+              {referencia.sexo === 'H' ? 'hembra' : 'macho'}.
+            </p>
+            <label htmlFor={`referencia-nombre-${nivel}`} className="typo-label mt-4 block">
+              Nombre <span className="text-gold">*</span>
+            </label>
+            <input
+              id={`referencia-nombre-${nivel}`}
+              value={referencia.nombre}
+              autoFocus
+              disabled={guardandoReferencia}
+              onChange={(e) => setReferencia({ ...referencia, nombre: e.target.value })}
+              className={CAMPO}
+            />
+            {errorReferencia ? (
+              <p role="alert" className="typo-meta mt-3 rounded-[10px] border border-flag-red/50 bg-flag-red/10 px-3 py-2">
+                {errorReferencia}
+              </p>
+            ) : null}
+            <div className="mt-5 flex gap-2">
+              <button
+                type="button"
+                disabled={guardandoReferencia}
+                onClick={() => setReferencia(null)}
+                className="typo-btn flex-1 rounded-[12px] border border-border px-4 py-3 text-muted hover:text-ink disabled:opacity-60"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={guardandoReferencia}
+                className="typo-btn flex-1 rounded-[12px] bg-gold px-4 py-3 text-bg transition-opacity hover:opacity-90 disabled:opacity-60"
+              >
+                {guardandoReferencia ? 'Guardando…' : 'Registrar referencia'}
+              </button>
+            </div>
+          </form>
+        </div>
+      ) : null}
       {alta ? (
         <FormularioRegistro
           categoria={alta.categoria}

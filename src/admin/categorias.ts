@@ -87,6 +87,8 @@ export interface BuscaLista {
     sexo?: 'M' | 'H'
     /** El registro nuevo puede guardarse sin sus propios padres. */
     padresOpcionales?: boolean
+    /** Alta rápida: solo el nombre. La ficha queda como información incompleta. */
+    soloNombre?: boolean
     titulo: string
   }
 }
@@ -150,6 +152,19 @@ const FORM_CABALLO: CampoForm[] = [
   },
   { clave: 'nombre', etiqueta: 'Nombre', requerido: true },
   {
+    clave: 'ficha_incompleta',
+    etiqueta: 'Clasificación de la ficha',
+    tipo: 'opciones',
+    opciones: [
+      { valor: 'false', etiqueta: 'Completa' },
+      { valor: 'true', etiqueta: 'Información incompleta' },
+    ],
+    inicial: 'false',
+    completo: true,
+    ayuda:
+      'Información incompleta: el caballo entra al árbol genealógico solo con el nombre. No sale en el directorio público ni se puede inscribir. Al pasarla a Completa, sí.',
+  },
+  {
     clave: 'sexo',
     etiqueta: 'Sexo',
     tipo: 'opciones',
@@ -199,7 +214,7 @@ const FORM_CABALLO: CampoForm[] = [
     clave: 'padre_codigo',
     etiqueta: 'Padre',
     requerido: true,
-    ayuda: 'Tiene que estar registrado. Busque por nombre o código, o agregue uno nuevo.',
+    ayuda: 'Busque por nombre o código. Si no está, agregue la ficha completa o solo el nombre.',
     buscaLista: {
       tabla: 'caballos',
       valor: 'codigo',
@@ -207,7 +222,7 @@ const FORM_CABALLO: CampoForm[] = [
       filtro: { columna: 'sexo', valores: ['M'] },
       copiaEn: 'padre',
       placeholder: 'Buscar padre',
-      crear: { slug: 'caballos', sexo: 'M', padresOpcionales: true, titulo: 'Nuevo padre' },
+      crear: { slug: 'caballos', sexo: 'M', padresOpcionales: true, soloNombre: true, titulo: 'Nuevo padre' },
     },
   },
   { clave: 'padre', etiqueta: 'Nombre del padre', oculto: true },
@@ -215,7 +230,7 @@ const FORM_CABALLO: CampoForm[] = [
     clave: 'madre_codigo',
     etiqueta: 'Madre',
     requerido: true,
-    ayuda: 'Tiene que estar registrada. Busque por nombre o código, o agregue una nueva.',
+    ayuda: 'Busque por nombre o código. Si no está, agregue la ficha completa o solo el nombre.',
     buscaLista: {
       tabla: 'caballos',
       valor: 'codigo',
@@ -223,7 +238,7 @@ const FORM_CABALLO: CampoForm[] = [
       filtro: { columna: 'sexo', valores: ['H'] },
       copiaEn: 'madre',
       placeholder: 'Buscar madre',
-      crear: { slug: 'caballos', sexo: 'H', padresOpcionales: true, titulo: 'Nueva madre' },
+      crear: { slug: 'caballos', sexo: 'H', padresOpcionales: true, soloNombre: true, titulo: 'Nueva madre' },
     },
   },
   { clave: 'madre', etiqueta: 'Nombre de la madre', oculto: true },
@@ -361,13 +376,19 @@ export const CATEGORIAS: Categoria[] = [
     codigoNuevo: 'caballo',
     borrar: true,
     formulario: FORM_CABALLO,
-    descripcion: 'Registro genealógico: identificación, padres, expositor y criador.',
+    descripcion:
+      'Registro genealógico: identificación, padres, expositor y criador. Si de un padre o una madre solo se conoce el nombre, se guarda como información incompleta.',
     tabla: 'caballos',
     soloAdmin: false,
     columnas: [
       { clave: 'codigo', etiqueta: 'Código' },
       { clave: 'nombre', etiqueta: 'Nombre' },
       { clave: 'sexo', etiqueta: 'Sexo' },
+      {
+        clave: 'ficha_incompleta',
+        etiqueta: 'Ficha',
+        etiquetas: { true: 'Incompleta', false: 'Completa' },
+      },
       { clave: 'color', etiqueta: 'Color' },
       { clave: 'fecha_nacimiento', etiqueta: 'Nacimiento', tipo: 'fecha' },
       { clave: 'padre', etiqueta: 'Padre' },

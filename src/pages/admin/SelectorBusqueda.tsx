@@ -15,9 +15,21 @@ interface Props {
   disabled?: boolean
   onElegir: (opcion: OpcionBusqueda | null) => void
   onCrear?: () => void
+  /** Alta con el texto que ya se escribió en el buscador. */
+  onCrearSoloNombre?: (nombreEscrito: string) => void
 }
 
-export function SelectorBusqueda({ id, busca, valor, etiqueta, excluir, disabled, onElegir, onCrear }: Props) {
+export function SelectorBusqueda({
+  id,
+  busca,
+  valor,
+  etiqueta,
+  excluir,
+  disabled,
+  onElegir,
+  onCrear,
+  onCrearSoloNombre,
+}: Props) {
   const listaId = useId()
   const caja = useRef<HTMLDivElement>(null)
   const menu = useRef<HTMLDivElement>(null)
@@ -127,7 +139,7 @@ export function SelectorBusqueda({ id, busca, valor, etiqueta, excluir, disabled
     onElegir(opcion)
   }
 
-  const visible = abierto ? texto : valor ? [rotulo || etiqueta, valor].filter(Boolean).join(' · ') : ''
+  const visible = abierto ? texto : valor ? rotulo || etiqueta || valor : ''
 
   return (
     <div ref={caja} className="relative mt-1">
@@ -169,6 +181,7 @@ export function SelectorBusqueda({ id, busca, valor, etiqueta, excluir, disabled
           Quitar
         </button>
       ) : null}
+      {!abierto && valor ? <span className="typo-caption mt-1 block">{valor}</span> : null}
       {abierto && rect
         ? createPortal(
             <div
@@ -207,17 +220,34 @@ export function SelectorBusqueda({ id, busca, valor, etiqueta, excluir, disabled
                   ))
                 )}
               </div>
-              {onCrear ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAbierto(false)
-                    onCrear()
-                  }}
-                  className="typo-btn block w-full border-t border-border px-3 py-2.5 text-left text-gold hover:bg-bg"
-                >
-                  + Agregar nuevo
-                </button>
+              {onCrear || onCrearSoloNombre ? (
+                <div className="border-t border-border">
+                  {onCrear ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAbierto(false)
+                        onCrear()
+                      }}
+                      className="typo-btn block w-full px-3 py-2.5 text-left text-gold hover:bg-bg"
+                    >
+                      + Agregar nuevo
+                    </button>
+                  ) : null}
+                  {onCrearSoloNombre ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const escrito = texto.trim()
+                        setAbierto(false)
+                        onCrearSoloNombre(escrito)
+                      }}
+                      className="typo-btn block w-full px-3 py-2.5 text-left text-ink hover:bg-bg"
+                    >
+                      + Agregar solo con nombre
+                    </button>
+                  ) : null}
+                </div>
               ) : null}
             </div>,
             document.body,

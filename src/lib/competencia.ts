@@ -525,6 +525,7 @@ export async function buscarCaballos(busqueda: string): Promise<CaballoInscribib
     .from('caballos')
     .select(COLUMNAS_CABALLO)
     .or(`nombre.ilike.%${limpio}%,codigo.ilike.${limpio}%`)
+    .eq('ficha_incompleta', false)
     .is('fecha_muerte', null)
     .order('nombre')
     .limit(12)

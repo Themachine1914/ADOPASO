@@ -50,6 +50,7 @@ function ValorCampo({ clave, valor }: { clave: string; valor: unknown }) {
     if (valor === 'jinete') return 'Jinete'
     if (valor === 'amazona') return 'Amazona'
   }
+  if (clave === 'ficha_incompleta') return valor === true || valor === 'true' ? 'Información incompleta' : 'Completa'
   if (clave === 'ancestros') {
     const lineas = describirAncestros(valor)
     if (lineas.length === 0) return '—'
@@ -72,6 +73,7 @@ function VistaCategoria({ categoria, esAdmin }: { categoria: Categoria; esAdmin:
   const [texto, setTexto] = useState('')
   const [busqueda, setBusqueda] = useState('')
   const [anio, setAnio] = useState('')
+  const [ficha, setFicha] = useState('')
   const [pagina, setPagina] = useState(0)
   const [filas, setFilas] = useState<Fila[]>([])
   const [total, setTotal] = useState(0)
@@ -109,6 +111,8 @@ function VistaCategoria({ categoria, esAdmin }: { categoria: Categoria; esAdmin:
     if (anio && categoria.filtroAnio) {
       consulta = consulta.gte(categoria.filtroAnio, `${anio}-01-01`).lte(categoria.filtroAnio, `${anio}-12-31`)
     }
+    if (categoria.tabla === 'caballos' && ficha === 'incompleta') consulta = consulta.eq('ficha_incompleta', true)
+    if (categoria.tabla === 'caballos' && ficha === 'completa') consulta = consulta.eq('ficha_incompleta', false)
     consulta = consulta.order(categoria.orden.columna, { ascending: categoria.orden.asc })
     if (categoria.orden.columna !== pk) consulta = consulta.order(pk) // desempate: paginación estable
 
@@ -127,10 +131,10 @@ function VistaCategoria({ categoria, esAdmin }: { categoria: Categoria; esAdmin:
     return () => {
       vigente = false
     }
-  }, [categoria, busqueda, anio, pagina, version])
+  }, [categoria, busqueda, anio, ficha, pagina, version])
 
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA))
-  const filtrando = Boolean(busqueda.trim()) || Boolean(anio)
+  const filtrando = Boolean(busqueda.trim()) || Boolean(anio) || Boolean(ficha)
 
   return (
     <div>
@@ -170,6 +174,23 @@ function VistaCategoria({ categoria, esAdmin }: { categoria: Categoria; esAdmin:
           placeholder={`Buscar en ${categoria.titulo.toLowerCase()}…`}
           label={`Buscar en ${categoria.titulo}`}
         />
+        {categoria.tabla === 'caballos' ? (
+          <label className="flex items-center gap-2">
+            <span className="typo-label">Ficha</span>
+            <select
+              value={ficha}
+              onChange={(e) => {
+                setFicha(e.target.value)
+                setPagina(0)
+              }}
+              className="typo-body rounded-[12px] border border-border bg-surface px-3 py-3 text-ink focus:border-gold/50 focus:outline-none"
+            >
+              <option value="">Todas</option>
+              <option value="incompleta">Información incompleta</option>
+              <option value="completa">Completa</option>
+            </select>
+          </label>
+        ) : null}
         {categoria.filtroAnio ? (
           <label className="flex items-center gap-2">
             <span className="typo-label">Año</span>
@@ -207,7 +228,7 @@ function VistaCategoria({ categoria, esAdmin }: { categoria: Categoria; esAdmin:
           title={filtrando ? 'Sin resultados' : 'Todavía no hay datos'}
           description={
             filtrando
-              ? 'Pruebe con otra búsqueda o quite el filtro de año.'
+              ? 'Pruebe con otra búsqueda o quite los filtros.'
               : categoria.filtroLista
                 ? 'Registre el primero con el botón de arriba.'
                 : 'Esta categoría está vacía. Cuando se importen los datos aparecerán aquí.'

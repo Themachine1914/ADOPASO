@@ -46,6 +46,7 @@ async function caballosParaCategoria(categoria: CategoriaCatalogo, fecha: string
   let consulta = supabase
     .from('caballos')
     .select(COLUMNAS_CABALLO)
+    .eq('ficha_incompleta', false)
     .is('fecha_muerte', null)
     .gte('fecha_nacimiento', desde)
     .lte('fecha_nacimiento', hasta)

@@ -90,6 +90,48 @@ export async function siguienteCodigo(categoria: Categoria): Promise<string> {
   return ''
 }
 
+/** Siguiente código REF- de una referencia genealógica (solo nombre). */
+export async function siguienteCodigoReferencia(): Promise<string> {
+  const { data, error } = await supabase
+    .from('caballos')
+    .select('codigo')
+    .like('codigo', 'REF-______')
+    .order('codigo', { ascending: false })
+    .limit(1)
+  if (error) throw error
+  const ultimo = Number(String(data?.[0]?.codigo ?? 'REF-000000').slice(4))
+  const base = Number.isFinite(ultimo) ? ultimo : 0
+  return `REF-${String(base + 1).padStart(6, '0')}`
+}
+
+/**
+ * Guarda un padre o una madre del que solo se conoce el nombre.
+ * La ficha queda incompleta: sirve para el árbol y no entra al directorio público.
+ */
+export async function guardarReferencia(
+  nombre: string,
+  sexo: 'M' | 'H',
+): Promise<{ codigo: string; nombre: string }> {
+  const limpio = nombre.trim().toUpperCase()
+  if (!limpio) throw new Error('Falta el nombre.')
+  let ultimoError = 'No se pudo asignar un código de referencia.'
+  for (let intento = 0; intento < 3; intento++) {
+    const codigo = await siguienteCodigoReferencia()
+    const { error } = await supabase.from('caballos').insert({
+      codigo,
+      nombre: limpio,
+      sexo,
+      ficha_incompleta: true,
+      registro_tipo: 'R',
+      registrado_en: hoyIso(),
+    })
+    if (!error) return { codigo, nombre: limpio }
+    ultimoError = error.code === '23505' ? ultimoError : error.message
+    if (error.code !== '23505') break
+  }
+  throw new Error(ultimoError)
+}
+
 export async function cargarOpciones(
   origen: NonNullable<CampoForm['opcionesDe']>,
 ): Promise<{ valor: string; etiqueta: string }[]> {
@@ -300,6 +342,7 @@ export async function guardarRegistro(
     const letra = codigo.charAt(0)
     if (creando && /^[A-Z]$/.test(letra)) fila.registro_tipo = letra
     if (creando) fila.registrado_en = hoyIso()
+    fila.ficha_incompleta = valores.ficha_incompleta === 'true'
     fila.categoria_nombre = fila.categoria ? CATEGORIA_CABALLO[String(fila.categoria)] ?? null : null
     if (fila.asociacion_codigo) {
       const { data } = await supabase

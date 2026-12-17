@@ -127,6 +127,6 @@ export function tieneGenealogia(horse: CaballoPublico): boolean {
 export function codigoEnlazable(codigo: string | null, actual: string): string | null {
   if (!codigo) return null
   const limpio = codigo.trim()
-  if (!limpio || limpio === actual || /^O-0+$/i.test(limpio)) return null
+  if (!limpio || limpio === actual || /^O-0+$/i.test(limpio) || /^REF-/i.test(limpio)) return null
   return limpio
 }
