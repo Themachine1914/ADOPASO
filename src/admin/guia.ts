@@ -314,6 +314,16 @@ export const GUIA: CategoriaGuia[] = [
         nota: 'Si el caballo no tiene fecha de nacimiento en el registro, no se puede inscribir: complétela primero en «Registro de caballos». Si se equivocó, pulse «Editar» en la lista de inscritos: cambia la categoría, el montador o el pago sin borrar la inscripción. La categoría solo se cambia hasta la pre-pista; después hay que volver a numerar. Si quita el único caballo de una categoría, la categoría se borra sola.',
       },
       {
+        pregunta: '¿En qué orden salen las categorías a pista?',
+        pasos: [
+          'Bellas formas, Placer, Performance, Equitación (amazonas y jinetes), Diagonales (trote y galope, trocha y galope, trocha pura) y Paso fino.',
+          'Dentro de cada modalidad van por edad, de la menor a la mayor, y la clase de capones cierra la modalidad (en Paso fino, después de la ratificación).',
+          'La ratificación de fuera de concurso va justo después de «Caballos paso fino mayor de 101 meses».',
+          'Los gran campeonatos van al final.',
+        ],
+        nota: 'Es el orden de la lista de la competencia, de pre-pista, de la mesa técnica, de los jueces y de los resultados. Cada categoría guarda su lugar en la columna «Orden» de «Categorías de competencia». Las competencias finalizadas conservan el orden en que se juzgaron.',
+      },
+      {
         pregunta: '¿Cómo inscribo en ratificación de fuera de concurso?',
         pasos: [
           'En «Inscribir un caballo», elija el caballo como siempre.',
