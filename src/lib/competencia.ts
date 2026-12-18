@@ -426,7 +426,10 @@ export interface FichaJinete {
   nacimiento: string | null
 }
 
-/** Ficha de equitación guardada con ese nombre. El ranking agrupa por nombre. */
+/**
+ * Ficha del montador con ese nombre. El ranking agrupa por nombre.
+ * Si hay varias, prefiere la que ya dice Jinete o Amazona. Puede no tener clasificación.
+ */
 export async function fichaJinete(nombre: string): Promise<FichaJinete | null> {
   const limpio = nombre.trim()
   if (!limpio) return null
@@ -434,7 +437,7 @@ export async function fichaJinete(nombre: string): Promise<FichaJinete | null> {
     .from('montadores')
     .select('nombre, clasificacion, fecha_nacimiento')
     .eq('nombre', limpio)
-    .in('clasificacion', ['jinete', 'amazona'])
+    .order('clasificacion', { ascending: true, nullsFirst: false })
     .limit(1)
     .maybeSingle()
   if (error) throw error
@@ -442,6 +445,21 @@ export async function fichaJinete(nombre: string): Promise<FichaJinete | null> {
   const clasificacion = data.clasificacion === 'jinete' || data.clasificacion === 'amazona' ? data.clasificacion : null
   const nacimiento = data.fecha_nacimiento ? String(data.fecha_nacimiento).slice(0, 10) : null
   return { nombre: String(data.nombre), clasificacion, nacimiento }
+}
+
+/** Fila completa del montador con ese nombre, para completar su ficha de equitación. */
+export async function filaMontador(nombre: string): Promise<Record<string, unknown> | null> {
+  const limpio = nombre.trim()
+  if (!limpio) return null
+  const { data, error } = await supabase
+    .from('montadores')
+    .select('*')
+    .eq('nombre', limpio)
+    .order('clasificacion', { ascending: true, nullsFirst: false })
+    .limit(1)
+    .maybeSingle()
+  if (error) throw error
+  return (data as Record<string, unknown> | null) ?? null
 }
 
 /** Clase de equitación según la edad cumplida el día de la competencia y si es jinete o amazona. */

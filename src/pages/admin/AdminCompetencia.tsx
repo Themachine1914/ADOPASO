@@ -22,6 +22,7 @@ import {
   clasePorEdad,
   esClaseEquitacion,
   fichaJinete,
+  filaMontador,
   type FichaJinete,
   etiquetaFase,
   faseDeCategoria,
@@ -57,11 +58,14 @@ import { SelectorBusqueda } from './SelectorBusqueda'
 
 /** El ranking agrupa a las personas por nombre, así que del montador se guarda el nombre. */
 const MONTADORES: BuscaLista = { tabla: 'montadores', valor: 'nombre', etiqueta: 'nombre' }
+/**
+ * Todos los montadores, como en las otras clases. Muchas fichas aún no dicen si son
+ * jinete o amazona; al elegir una así, se ofrece completarla para calcular la clase.
+ */
 const JINETES: BuscaLista = {
   tabla: 'montadores',
   valor: 'nombre',
   etiqueta: 'nombre',
-  filtro: { columna: 'clasificacion', valores: ['jinete', 'amazona'] },
   placeholder: 'Buscar niño o niña',
 }
 
@@ -690,8 +694,26 @@ function SelectorJinete({
 }) {
   const [ficha, setFicha] = useState<FichaJinete | null>(null)
   const [alta, setAlta] = useState(false)
+  const [completar, setCompletar] = useState<Record<string, unknown> | null>(null)
+  const [abriendo, setAbriendo] = useState(false)
   const categoriaAlta = categoriaPorSlug('jinetes-amazonas')
   const edad = ficha ? clasePorEdad(catalogo, ficha, fecha) : null
+  const faltan = ficha
+    ? [ficha.clasificacion ? null : 'si es jinete o amazona', ficha.nacimiento ? null : 'la fecha de nacimiento'].filter(
+        (parte): parte is string => Boolean(parte),
+      )
+    : []
+
+  async function abrirFicha() {
+    if (!valor) return
+    setAbriendo(true)
+    try {
+      const fila = await filaMontador(valor)
+      if (fila) setCompletar(fila)
+    } finally {
+      setAbriendo(false)
+    }
+  }
 
   useEffect(() => {
     if (!valor) {
@@ -741,15 +763,41 @@ function SelectorJinete({
       <button type="button" className="typo-meta mt-1 text-gold underline" onClick={() => setAlta(true)}>
         Agregar niño o niña
       </button>
-      {valor && edad ? (
+      {valor && ficha && faltan.length > 0 ? (
+        <p className="typo-caption mt-1 text-muted">
+          A esta ficha le falta {faltan.join(' y ')}. Complétela para calcular la clase, o elija la clase a mano.{' '}
+          <button
+            type="button"
+            className="text-gold underline disabled:opacity-60"
+            disabled={abriendo}
+            onClick={() => void abrirFicha()}
+          >
+            {abriendo ? 'Abriendo…' : 'Completar ficha'}
+          </button>
+        </p>
+      ) : valor && edad ? (
         <p className="typo-caption mt-1 text-muted">
           {edad.anios === 1 ? '1 año' : `${edad.anios} años`} el día de la competencia.
           {edad.categoria ? ` Le corresponde ${edad.categoria.nombre}.` : ' No hay una clase para esa edad.'}
         </p>
-      ) : valor ? (
-        <p className="typo-caption mt-1 text-muted">
-          Esta ficha no tiene fecha de nacimiento. Edítela para calcular la clase.
-        </p>
+      ) : null}
+      {completar && categoriaAlta ? (
+        <FormularioRegistro
+          categoria={categoriaAlta}
+          fila={completar}
+          tituloForzado="Completar jinete o amazona"
+          onCerrar={() => setCompletar(null)}
+          onGuardado={() => {
+            setCompletar(null)
+            if (!valor) return
+            void fichaJinete(valor)
+              .then((encontrada) => {
+                setFicha(encontrada)
+                sugerir(encontrada)
+              })
+              .catch(() => undefined)
+          }}
+        />
       ) : null}
       {alta && categoriaAlta ? (
         <FormularioRegistro
