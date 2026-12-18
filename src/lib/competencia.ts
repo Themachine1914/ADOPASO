@@ -1,4 +1,11 @@
-import { aniosCumplidos, mesesCumplidos, modalidadDeClase, sexoRegistro, type Modalidad } from './campeonato'
+import {
+  aniosCumplidos,
+  esClaseFueraDeConcurso,
+  mesesCumplidos,
+  modalidadDeClase,
+  sexoRegistro,
+  type Modalidad,
+} from './campeonato'
 import { enMayusculas } from './format'
 import { normalize } from './normalize'
 import { ETIQUETA_GRAN, lugaresCapturados, LUGARES_GRAN, LUGARES_PUESTO } from './computo'
@@ -411,6 +418,8 @@ export function esClaseEquitacion(nombre: string | null | undefined): boolean {
   return /^\s*(jinete|amazona)/i.test(nombre ?? '')
 }
 
+export { esClaseFueraDeConcurso }
+
 export interface FichaJinete {
   nombre: string
   clasificacion: 'jinete' | 'amazona' | null
@@ -505,8 +514,13 @@ export function categoriasDelCaballo(
     .filter((c) => (!c.sexo || !sexo || c.sexo === sexo) && meses >= c.desde && meses <= c.hasta)
     .map((categoria) => ({
       categoria,
-      recomendada: !permitidas || (categoria.modalidad != null && permitidas.includes(categoria.modalidad)),
-      ultimoGrupo: modalidadUltima != null && categoria.modalidad === modalidadUltima,
+      recomendada:
+        !esClaseFueraDeConcurso(categoria.nombre) &&
+        (!permitidas || (categoria.modalidad != null && permitidas.includes(categoria.modalidad))),
+      ultimoGrupo:
+        !esClaseFueraDeConcurso(categoria.nombre) &&
+        modalidadUltima != null &&
+        categoria.modalidad === modalidadUltima,
     }))
     .sort(
       (a, b) =>

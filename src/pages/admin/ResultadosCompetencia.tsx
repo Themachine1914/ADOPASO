@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import {
   deshacerSincronizacion,
   esClaseEquitacion,
+  esClaseFueraDeConcurso,
   etiquetaFase,
   resultadosCompetencia,
   sincronizarCompetencia,
@@ -89,6 +90,9 @@ export function ResultadosCompetencia({
             propietario, el criador y el montador.
             {categorias.some((c) => esClaseEquitacion(c.categoria))
               ? ' En jinetes y amazonas los puntos son solo del niño o de la niña: el caballo, el propietario y el criador quedan en cero, y esa clase no entra al gran campeonato.'
+              : ''}
+            {categorias.some((c) => esClaseFueraDeConcurso(c.categoria))
+              ? ' En ratificación de fuera de concurso los puntos quedan en cero para todos, y esa clase no entra al gran campeonato.'
               : ''}
           </p>
         </div>

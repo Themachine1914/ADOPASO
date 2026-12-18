@@ -309,8 +309,18 @@ export const GUIA: CategoriaGuia[] = [
           'Marque «Pagó la inscripción» si ya pagó.',
           'Pulse «Inscribir».',
           'Si hay que dejarlo en una categoría que no le corresponde, pulse «Inscribir en otra categoría», elíjala y confirme la pregunta.',
+          'Si el caballo va a ratificación de fuera de concurso, pulse «Inscribir en esta clase» en ese recuadro. Puede estar también en la clase de su edad.',
         ],
         nota: 'Si el caballo no tiene fecha de nacimiento en el registro, no se puede inscribir: complétela primero en «Registro de caballos». Si se equivocó, pulse «Editar» en la lista de inscritos: cambia la categoría, el montador o el pago sin borrar la inscripción. La categoría solo se cambia hasta la pre-pista; después hay que volver a numerar. Si quita el único caballo de una categoría, la categoría se borra sola.',
+      },
+      {
+        pregunta: '¿Cómo inscribo en ratificación de fuera de concurso?',
+        pasos: [
+          'En «Inscribir un caballo», elija el caballo como siempre.',
+          'En el recuadro «Ratificación de fuera de concurso», pulse «Inscribir en esta clase».',
+          'Si también compite, inscríbalo además en la categoría de su edad.',
+        ],
+        nota: 'Entran machos y hembras juntos, desde los 31 meses. La clase se numera y se juzga igual que las demás. No da puntos de ranking al caballo, al propietario, al criador ni al montador, y no entra al gran campeonato.',
       },
       {
         pregunta: '¿Cómo inscribo jinetes y amazonas?',
@@ -456,7 +466,7 @@ export const GUIA: CategoriaGuia[] = [
           'Cuando la mesa técnica cierre todas las categorías, abra la competencia y baje a «Resultados».',
           'Revise cada categoría: puesto, número, caballo, propietario, criador, montador y puntos (1.º 10, 2.º 7 y 3.º 5). Lea los avisos: categorías sin cerrar, categorías sin ganador o premiados sin montador.',
           'Si todo está bien, pulse «Sincronizar con el ranking» y confirme.',
-          'Los resultados pasan a «Resultados» y al ranking público: caballos, expositores, criadores y montadores. En jinetes y amazonas, los puntos van solo a esa persona, en su clase. La competencia queda finalizada.',
+          'Los resultados pasan a «Resultados» y al ranking público: caballos, expositores, criadores y montadores. En jinetes y amazonas, los puntos van solo a esa persona, en su clase. En ratificación de fuera de concurso todos quedan en cero. La competencia queda finalizada.',
         ],
         nota: 'Entran todos los que asistieron; los que no asistieron no cuentan. Si encuentra un error después, pulse «Deshacer sincronización», corrija y vuelva a sincronizar. Una competencia sincronizada no se puede eliminar, y una simulación nunca se sincroniza.',
       },
