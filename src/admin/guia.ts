@@ -327,7 +327,8 @@ export const GUIA: CategoriaGuia[] = [
         pasos: [
           'Registre al niño o a la niña en «Jinetes y amazonas» del menú, si todavía no está.',
           'En la competencia, dentro de «Inscribir un caballo», pulse «Jinetes y amazonas».',
-          'En «Niño o niña» búsquelo, o pulse «Agregar niño o niña» y escriba el nombre, si es jinete o amazona, y la fecha de nacimiento.',
+          'En «Niño o niña» búsquelo entre todos los montadores, o pulse «Agregar niño o niña» y escriba el nombre, si es jinete o amazona, y la fecha de nacimiento.',
+          'Si la ficha que eligió no dice si es jinete o amazona, o no tiene fecha de nacimiento, pulse «Completar ficha», llene esos datos y guarde.',
           'La clase se marca sola con la edad que tendrá ese día. Puede cambiarla si hace falta. Elija el caballo.',
           'Marque «Pagó la inscripción» si ya pagó y pulse «Inscribir».',
         ],
