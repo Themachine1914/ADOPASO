@@ -355,6 +355,7 @@ export const CATEGORIAS: Categoria[] = [
     tabla: 'eventos',
     soloAdmin: false,
     columnas: [
+      { clave: 'orden', etiqueta: 'Orden', tipo: 'numero', vacio: '—' },
       { clave: 'codigo', etiqueta: 'Código', tipo: 'numero' },
       { clave: 'nombre', etiqueta: 'Nombre' },
       { clave: 'tipo', etiqueta: 'Tipo' },
@@ -364,7 +365,7 @@ export const CATEGORIAS: Categoria[] = [
       { clave: 'puntos', etiqueta: 'Puntos', tipo: 'numero' },
     ],
     busqueda: ['nombre'],
-    orden: { columna: 'codigo', asc: true },
+    orden: { columna: 'orden', asc: true },
   },
   {
     slug: 'caballos',
