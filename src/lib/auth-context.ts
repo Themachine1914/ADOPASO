@@ -17,6 +17,10 @@ export interface AuthState {
   /** null si la cuenta aún no tiene perfil o no se pudo leer */
   perfil: Perfil | null
   iniciarSesion: (email: string, password: string) => Promise<string | null>
+  /** Pide a Supabase el correo para restablecer la contraseña. Devuelve un mensaje de error o null. */
+  enviarRecuperacion: (email: string) => Promise<string | null>
+  /** Guarda la contraseña nueva de quien tiene la sesión abierta. Devuelve un mensaje de error o null. */
+  cambiarClave: (password: string) => Promise<string | null>
   cerrarSesion: () => Promise<void>
 }
 
