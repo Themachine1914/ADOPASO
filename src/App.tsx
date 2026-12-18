@@ -13,6 +13,7 @@ import { AdminDirectiva } from './pages/admin/AdminDirectiva'
 import { AdminInicio } from './pages/admin/AdminInicio'
 import { AdminLayout } from './pages/admin/AdminLayout'
 import { AdminLogin } from './pages/admin/AdminLogin'
+import { AdminNuevaClave } from './pages/admin/AdminNuevaClave'
 import { AdminJuzgamiento } from './pages/admin/AdminJuzgamiento'
 import { AdminJuzgamientoSala } from './pages/admin/AdminJuzgamientoSala'
 import { AdminUsuarios } from './pages/admin/AdminUsuarios'
@@ -48,6 +49,7 @@ export default function App() {
 
           {/* Módulo de administración: no está enlazado en el menú público */}
           <Route path="admin/login" element={<AdminLogin />} />
+          <Route path="admin/nueva-clave" element={<AdminNuevaClave />} />
           <Route path="admin" element={<AdminLayout />}>
             <Route index element={<AdminInicio />} />
             <Route path="usuarios" element={<AdminUsuarios />} />

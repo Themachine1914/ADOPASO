@@ -51,7 +51,7 @@ export const GUIA: CategoriaGuia[] = [
       {
         pregunta: 'Olvidé mi contraseña.',
         respuesta:
-          'Todavía no hay un botón de «Olvidé mi contraseña» en la pantalla de entrada. Pida al administrador del sistema que le envíe un correo para cambiarla desde Supabase (Authentication → Users → su correo → «Send password recovery»).',
+          'En la pantalla de entrada pulse «¿Olvidó su contraseña?», escriba su correo y pulse «Enviar enlace». Abra el enlace que le llega por correo (revise también spam); le lleva a una página donde pone su contraseña nueva dos veces y pulsa «Guardar contraseña». El enlace sirve una sola vez y vence en poco tiempo: si no funciona, pida otro. Si el correo no llega, avise al administrador.',
       },
       {
         pregunta: '¿Cómo salgo?',
