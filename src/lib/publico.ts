@@ -23,10 +23,18 @@ import type {
   CompetenciaResumen,
   EntradaPersona,
   EntradaRanking,
+  EntradaReproductor,
+  HijoReproductor,
   HistorialPersona,
   ResultadoPublico,
   RolPersona,
 } from '../types/publico'
+import {
+  hijosDeReproductor,
+  rankingDeReproductores,
+  type FichaReproductor,
+  type HijoConPadre,
+} from './reproductor'
 
 const CAMPOS_CABALLO =
   'codigo, nombre, sexo, color, fecha_nacimiento, lugar_nacimiento, padre, madre, expositor, criador, categoria_nombre'
@@ -147,6 +155,9 @@ export async function cargarAniosPublicos(): Promise<AnioRanking[]> {
 interface FichaBreve {
   sexo: SexoEjemplar | null
   nacimiento: string
+  nombre: string
+  padre: string
+  padreCodigo: string
 }
 
 interface IndiceCaballos {
@@ -186,11 +197,18 @@ async function paginar<T>(
 
 function cargarIndiceCaballos(): Promise<IndiceCaballos> {
   if (!indiceCaballos) {
-    indiceCaballos = paginar<{ codigo: string; nombre: string; sexo: string | null; fecha_nacimiento: string | null }>(
+    indiceCaballos = paginar<{
+      codigo: string
+      nombre: string
+      sexo: string | null
+      fecha_nacimiento: string | null
+      padre: string | null
+      padre_codigo: string | null
+    }>(
       (desde, hasta) =>
         supabase
           .from('caballo_publico')
-          .select('codigo, nombre, sexo, fecha_nacimiento')
+          .select('codigo, nombre, sexo, fecha_nacimiento, padre, padre_codigo')
           .order('codigo', { ascending: true })
           .range(desde, hasta),
     ).then((filas) => {
@@ -200,6 +218,9 @@ function cargarIndiceCaballos(): Promise<IndiceCaballos> {
         const ficha: FichaBreve = {
           sexo: sexoRegistro(row.sexo),
           nacimiento: fechaIso(row.fecha_nacimiento),
+          nombre: texto(row.nombre),
+          padre: texto(row.padre),
+          padreCodigo: texto(row.padre_codigo),
         }
         const codigo = texto(row.codigo)
         if (codigo) porCodigo.set(codigo, ficha)
@@ -792,6 +813,59 @@ export async function cargarClasesJinetes(anio: number): Promise<ClaseJinete[]> 
     personas: entero(row.personas),
     puntos: entero(row.puntos),
   }))
+}
+
+async function fichasReproductor(): Promise<FichaReproductor[]> {
+  const indice = await cargarIndiceCaballos()
+  return [...indice.porCodigo.entries()].map(([codigo, ficha]) => ({
+    codigo,
+    nombre: ficha.nombre,
+    padre: ficha.padre,
+    padreCodigo: ficha.padreCodigo,
+  }))
+}
+
+async function hijosConPuntos(anio: number): Promise<HijoConPadre[]> {
+  const [indice, resultados] = await Promise.all([cargarIndiceCaballos(), cargarResultadosAnio(anio)])
+  const acumulado = new Map<string, HijoConPadre>()
+
+  for (const row of resultados) {
+    if (row.puntos <= 0) continue
+    const id = row.caballoId || row.caballoNombre
+    if (!id) continue
+    const ficha = fichaDelResultado(indice, row)
+    const actual = acumulado.get(id) ?? {
+      id,
+      nombre: row.caballoNombre || id,
+      expositor: row.expositor ?? '',
+      criador: row.criador ?? '',
+      padre: ficha?.padre ?? '',
+      padreCodigo: ficha?.padreCodigo ?? '',
+      puntos: 0,
+      salidas: 0,
+    }
+    actual.puntos += row.puntos
+    actual.salidas += 1
+    if (!actual.padre && ficha?.padre) actual.padre = ficha.padre
+    if (!actual.padreCodigo && ficha?.padreCodigo) actual.padreCodigo = ficha.padreCodigo
+    acumulado.set(id, actual)
+  }
+
+  return [...acumulado.values()]
+}
+
+/** Ranking de reproductores: cada padre suma los puntos de sus hijos en el año. */
+export async function cargarRankingReproductores(anio: number): Promise<EntradaReproductor[]> {
+  const [hijos, fichas] = await Promise.all([hijosConPuntos(anio), fichasReproductor()])
+  return rankingDeReproductores(hijos, fichas)
+}
+
+export async function cargarDetalleReproductor(
+  anio: number,
+  id: string,
+): Promise<{ reproductor: EntradaReproductor; hijos: HijoReproductor[] } | null> {
+  const [hijos, fichas] = await Promise.all([hijosConPuntos(anio), fichasReproductor()])
+  return hijosDeReproductor(id, hijos, fichas)
 }
 
 export async function cargarHistorialPersona(

@@ -24,6 +24,7 @@ import { Pista } from './pages/Pista'
 import { Horses } from './pages/Horses'
 import { Nosotros } from './pages/Nosotros'
 import { Ranking } from './pages/Ranking'
+import { ReproductorDetalle } from './pages/ReproductorDetalle'
 
 export default function App() {
   return (
@@ -33,6 +34,7 @@ export default function App() {
           <Route element={<Layout />}>
             <Route index element={<Home />} />
             <Route path="ranking" element={<Ranking />} />
+            <Route path="reproductor/:id" element={<ReproductorDetalle />} />
             <Route path="caballos" element={<Horses />} />
             <Route path="caballo/:id" element={<HorseDetail />} />
             <Route path="competencias" element={<Competitions />} />

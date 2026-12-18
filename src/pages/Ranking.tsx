@@ -6,6 +6,7 @@ import { FilterGroup } from '../components/FilterChips'
 import { PageHeader } from '../components/PageHeader'
 import { PeopleTable } from '../components/PeopleTable'
 import { RankTable } from '../components/RankTable'
+import { ReproductorTable } from '../components/ReproductorTable'
 import { SearchInput } from '../components/SearchInput'
 import { RankTableSkeleton } from '../components/Skeleton'
 import { YearFilter } from '../components/YearFilter'
@@ -34,6 +35,7 @@ import {
   cargarRankingCategoria,
   cargarRankingCompetencia,
   cargarRankingPersonas,
+  cargarRankingReproductores,
   esRolPersona,
 } from '../lib/publico'
 import type {
@@ -44,6 +46,7 @@ import type {
   CompetenciaResumen,
   EntradaPersona,
   EntradaRanking,
+  EntradaReproductor,
   ModoRanking,
 } from '../types/publico'
 
@@ -51,6 +54,7 @@ const modosCaballo: { value: ModoRanking; label: string }[] = [
   { value: 'campeonato', label: 'Ranking' },
   { value: 'categoria', label: 'Por categoría' },
   { value: 'competencia', label: 'Por competencia' },
+  { value: 'reproductor', label: 'Reproductor del año' },
 ]
 
 const modosPersona: { value: ModoRanking; label: string }[] = ROLES_PERSONA.map((r) => ({
@@ -89,7 +93,13 @@ function SelectField({
 }
 
 function modoInicial(valor: string | null): ModoRanking {
-  if (valor === 'campeonato' || valor === 'categoria' || valor === 'competencia' || esRolPersona(valor ?? undefined)) {
+  if (
+    valor === 'campeonato' ||
+    valor === 'categoria' ||
+    valor === 'competencia' ||
+    valor === 'reproductor' ||
+    esRolPersona(valor ?? undefined)
+  ) {
     return valor as ModoRanking
   }
   return 'campeonato'
@@ -111,6 +121,7 @@ export function Ranking() {
   const [competenciaId, setCompetenciaId] = useState('')
   const [competencias, setCompetencias] = useState<CompetenciaResumen[]>([])
   const [ranking, setRanking] = useState<EntradaRanking[]>([])
+  const [reproductores, setReproductores] = useState<EntradaReproductor[]>([])
   const [personas, setPersonas] = useState<EntradaPersona[]>([])
   const [clasesJinete, setClasesJinete] = useState<ClaseJinete[]>([])
   const [claseJinete, setClaseJinete] = useState('')
@@ -208,6 +219,25 @@ export function Ranking() {
     setLoading(true)
     setError(null)
 
+    if (modo === 'reproductor') {
+      cargarRankingReproductores(year)
+        .then((filas) => {
+          if (!cancel) setReproductores(filas)
+        })
+        .catch((err: Error) => {
+          if (!cancel) {
+            setReproductores([])
+            setError(err.message || 'No se pudo cargar el ranking.')
+          }
+        })
+        .finally(() => {
+          if (!cancel) setLoading(false)
+        })
+      return () => {
+        cancel = true
+      }
+    }
+
     if (rolPersona) {
       const comp = competencias.find((c) => c.id === compPersona)
       const pedirPersonas =
@@ -282,13 +312,22 @@ export function Ranking() {
     )
   }, [ranking, deferredQuery])
 
+  const reproductoresFiltrados = useMemo(
+    () => reproductores.filter((fila) => matchesSearch(`${fila.name} ${fila.padre ?? ''}`, deferredQuery)),
+    [reproductores, deferredQuery],
+  )
+
   const personasFiltradas = useMemo(
     () => personas.filter((p) => matchesSearch(p.nombre, deferredQuery)),
     [personas, deferredQuery],
   )
   const conResultados = competencias.filter((c) => c.resultados > 0)
   const compPersonaActual = competencias.find((c) => c.id === compPersona)
-  const total = rolPersona ? personasFiltradas.length : filtered.length
+  const total = rolPersona
+    ? personasFiltradas.length
+    : modo === 'reproductor'
+      ? reproductoresFiltrados.length
+      : filtered.length
 
   const searching = query !== deferredQuery
   const isFiltering = Boolean(query.trim())
@@ -306,7 +345,9 @@ export function Ranking() {
         : ` · ${etiquetaModalidad(modalidadExpositor)}`
       : ''
 
-  const descripcion = rolPersona
+  const descripcion = modo === 'reproductor'
+    ? `Cada reproductor suma los puntos que sacaron sus hijos${year ? ` en ${year}` : ''}.`
+    : rolPersona
     ? `Puntos de ${rolInfo?.plural ?? ''}${
         rolPersona === 'jinete' && claseJinete ? ` · ${formatNombre(claseJinete)}` : ''
       }${detalleExpositor}${compPersonaActual ? ` en ${compPersonaActual.nombre} (${compPersonaActual.fecha})` : ` en ${year ?? ''}`}.`
@@ -424,6 +465,12 @@ export function Ranking() {
             </SelectField>
           ) : null}
 
+          {modo === 'reproductor' ? (
+            <p className="typo-caption">
+              El primero de esta lista es el reproductor del año. Cada padre suma los puntos de sus hijos.
+            </p>
+          ) : null}
+
           {rolPersona ? (
             <SelectField label="Competencia" value={compPersona} onChange={setCompPersona}>
               <option value="">Todo el año {year ?? ''}</option>
@@ -441,7 +488,11 @@ export function Ranking() {
           onChange={setQuery}
           label="Buscar en ranking"
           placeholder={
-            rolPersona ? `Buscar ${rolInfo?.singular ?? 'persona'} por nombre…` : 'Buscar por caballo, expositor o criador…'
+            rolPersona
+              ? `Buscar ${rolInfo?.singular ?? 'persona'} por nombre…`
+              : modo === 'reproductor'
+                ? 'Buscar reproductor por nombre…'
+                : 'Buscar por caballo, expositor o criador…'
           }
         />
       </div>
@@ -450,9 +501,11 @@ export function Ranking() {
         <p className="typo-meta">
           {loading || searching
             ? 'Actualizando resultados…'
-            : rolPersona
+              : rolPersona
               ? `${total} ${total === 1 ? 'persona' : 'personas'}`
-              : `${total} ${total === 1 ? 'caballo' : 'caballos'}`}
+              : modo === 'reproductor'
+                ? `${total} ${total === 1 ? 'reproductor' : 'reproductores'}`
+                : `${total} ${total === 1 ? 'caballo' : 'caballos'}`}
           {!loading && !searching && isFiltering ? ' con estos filtros' : ''}
         </p>
         {isFiltering && !loading ? (
@@ -470,6 +523,19 @@ export function Ranking() {
         <EmptyState title="No se pudo cargar el ranking" description={error} />
       ) : loading || !year ? (
         <RankTableSkeleton />
+      ) : modo === 'reproductor' ? (
+        reproductoresFiltrados.length === 0 ? (
+          <EmptyState
+            title="No hay reproductores con puntos"
+            description={
+              isFiltering
+                ? 'Prueba con otro nombre.'
+                : 'No hay hijos con puntos registrados este año. Prueba con otro año.'
+            }
+          />
+        ) : (
+          <ReproductorTable rows={reproductoresFiltrados} year={year} />
+        )
       ) : rolPersona ? (
         personasFiltradas.length === 0 ? (
           <EmptyState
