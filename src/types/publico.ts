@@ -94,7 +94,27 @@ export interface ResultadoPublico {
 
 export type RolPersona = 'montador' | 'jinete' | 'criador' | 'propietario'
 
-export type ModoRanking = 'campeonato' | 'categoria' | 'competencia' | RolPersona
+export type ModoRanking = 'campeonato' | 'categoria' | 'competencia' | 'reproductor' | RolPersona
+
+export interface EntradaReproductor {
+  id: string
+  codigo: string | null
+  name: string
+  padre: string | null
+  position: number
+  points: number
+  hijos: number
+  salidas: number
+}
+
+export interface HijoReproductor {
+  id: string
+  name: string
+  owner: string
+  stable: string
+  points: number
+  salidas: number
+}
 
 export interface EntradaPersona {
   persona: string

@@ -659,8 +659,17 @@ export const GUIA: CategoriaGuia[] = [
       {
         pregunta: '¿Qué reportes de puntos tiene el ranking?',
         respuesta:
-          '«Caballos»: «Ranking» (modalidad, edad y sexo: Paso fino, Performance, Placer, Trocha pura, Trocha y galope, Trote y galope o Bellas formas; en proceso de 31 a 35 meses, joven de 36 a 48, o general de 49 en adelante; machos y hembras por separado), «Por categoría» y «Por competencia». «Personas»: «Montadores», «Jinetes y amazonas» (por clase), «Criadores» y «Expositores» (general, con todas las modalidades, o una sola: Paso fino, Performance, Placer, Trocha pura, Trocha y galope, Trote y galope o Bellas formas).',
+          '«Caballos»: «Ranking» (modalidad, edad y sexo: Paso fino, Performance, Placer, Trocha pura, Trocha y galope, Trote y galope o Bellas formas; en proceso de 31 a 35 meses, joven de 36 a 48, o general de 49 en adelante; machos y hembras por separado), «Por categoría», «Por competencia» y «Reproductor del año». En reproductores, cada padre suma los puntos que sacaron sus hijos en el año. Toque un nombre para ver esos hijos. «Personas»: «Montadores», «Jinetes y amazonas» (por clase), «Criadores» y «Expositores» (general, con todas las modalidades, o una sola: Paso fino, Performance, Placer, Trocha pura, Trocha y galope, Trote y galope o Bellas formas).',
         enlace: { to: '/ranking', label: 'Abrir el Ranking' },
+      },
+      {
+        pregunta: '¿Cómo veo el ranking de reproductor del año?',
+        pasos: [
+          'En «Ranking», elija el año y la pestaña «Reproductor del año».',
+          'La lista ordena a los padres por los puntos que sumaron sus hijos.',
+          'Toque un reproductor para ver qué hijos aportaron esos puntos.',
+        ],
+        enlace: { to: '/ranking?vista=reproductor', label: 'Abrir reproductores' },
       },
       {
         pregunta: '¿Cómo saco el reporte de puntos de un montador por competencia y por año?',
