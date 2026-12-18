@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { partesFechaHoja, formatFechaRegistro } from '../lib/format'
 import { codigoEnlazable, generaciones } from '../lib/genealogia'
@@ -99,6 +99,146 @@ function VistaHoja({ className, children }: { className: string; children: React
   )
 }
 
+/** Parte un nombre con dos dueños: «A Y/O B», «A / B», «A \\ B» o «A Y B». */
+function partirDosNombres(valor: string): [string, string] | null {
+  const texto = valor.trim()
+  const patrones: { patron: RegExp; union: string }[] = [
+    { patron: /^(.*?)\s+(Y\s*\/\s*O)\s+(.+)$/i, union: 'Y/O' },
+    { patron: /^(.*?)\s+(Y\s*\\\s*O)\s+(.+)$/i, union: 'Y/O' },
+    { patron: /^(.*?)\s+\/\s+(.+)$/, union: '/' },
+    { patron: /^(.*?)\\(.+)$/, union: '/' },
+    { patron: /^(.*?)\s+Y\s+(.+)$/i, union: 'Y' },
+  ]
+  for (const { patron, union } of patrones) {
+    const partes = texto.match(patron)
+    if (!partes) continue
+    const izquierda = partes[1]?.trim() ?? ''
+    const derecha = (partes[3] ?? partes[2] ?? '').trim()
+    const separador = union
+    if (izquierda.length < 2 || derecha.length < 2) continue
+    return [izquierda, `${separador} ${derecha}`]
+  }
+  return null
+}
+
+function anchoAhora(el: HTMLElement, texto: string, fontSize: string): number {
+  const estilo = getComputedStyle(el)
+  const sonda = document.createElement('span')
+  sonda.textContent = texto
+  sonda.style.position = 'absolute'
+  sonda.style.visibility = 'hidden'
+  sonda.style.whiteSpace = 'nowrap'
+  sonda.style.fontSize = fontSize
+  sonda.style.fontWeight = estilo.fontWeight
+  sonda.style.fontFamily = estilo.fontFamily
+  sonda.style.textTransform = 'uppercase'
+  document.body.appendChild(sonda)
+  const ancho = sonda.scrollWidth
+  sonda.remove()
+  return ancho
+}
+
+function cabeEnLinea(el: HTMLElement, texto: string, fontSize: string): boolean {
+  return anchoAhora(el, texto, fontSize) <= el.clientWidth + 0.5
+}
+
+const TAMANOS_AJUSTE = ['9pt', '8pt', '7.5pt', '7pt'] as const
+
+function DatoRenglon({
+  valor,
+  href,
+  estilo,
+  ajustar,
+}: {
+  valor: string
+  href?: string | null
+  estilo: CSSProperties
+  ajustar?: boolean
+}) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const [lineas, setLineas] = useState<string[]>([valor])
+  const [tamano, setTamano] = useState<string>('9pt')
+  const [envolver, setEnvolver] = useState(false)
+
+  useLayoutEffect(() => {
+    if (!ajustar) {
+      setLineas([valor])
+      setTamano('9pt')
+      setEnvolver(false)
+      return
+    }
+    const el = ref.current
+    if (!el) return
+
+    const elegir = () => {
+      if (cabeEnLinea(el, valor, '9pt')) {
+        setLineas([valor])
+        setTamano('9pt')
+        setEnvolver(false)
+        return
+      }
+      const partes = partirDosNombres(valor)
+      if (partes) {
+        for (const fontSize of TAMANOS_AJUSTE) {
+          if (partes.every((parte) => cabeEnLinea(el, parte, fontSize))) {
+            setLineas(partes)
+            setTamano(fontSize)
+            setEnvolver(false)
+            return
+          }
+        }
+        setLineas(partes)
+        setTamano('7pt')
+        setEnvolver(false)
+        return
+      }
+      setLineas([valor])
+      setTamano('9pt')
+      setEnvolver(true)
+    }
+
+    elegir()
+    const obs = new ResizeObserver(elegir)
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [ajustar, valor])
+
+  useLayoutEffect(() => {
+    if (!envolver) return
+    const el = ref.current
+    if (!el) return
+    const altoLinea = Number.parseFloat(getComputedStyle(el).lineHeight) || 12
+    if (el.scrollHeight > altoLinea * 2 + 4) {
+      for (const fontSize of TAMANOS_AJUSTE) {
+        el.style.fontSize = fontSize
+        const alto = Number.parseFloat(getComputedStyle(el).lineHeight) || 12
+        if (el.scrollHeight <= alto * 2 + 4) {
+          setTamano(fontSize)
+          return
+        }
+      }
+      setTamano('7pt')
+    }
+  }, [envolver, valor, tamano])
+
+  const dosLineas = lineas.length > 1
+  const className = dosLineas || envolver ? 'dato dato-dos-lineas' : ajustar ? 'dato dato-ajustable' : 'dato'
+  const style: CSSProperties = ajustar ? { ...estilo, fontSize: tamano } : estilo
+  const contenido = dosLineas
+    ? lineas.map((linea) => (
+        <span key={linea} className="dato-linea">
+          {linea}
+        </span>
+      ))
+    : valor
+
+  return (
+    <span ref={ref} className={className} style={style}>
+      {href ? <Link to={href}>{contenido}</Link> : contenido}
+    </span>
+  )
+}
+
 function Renglon({
   y,
   x,
@@ -108,6 +248,7 @@ function Renglon({
   anchoLinea,
   href,
   centrar,
+  ajustar,
 }: {
   y: string
   x: string
@@ -117,6 +258,7 @@ function Renglon({
   anchoLinea: string
   href?: string | null
   centrar?: boolean
+  ajustar?: boolean
 }) {
   const linea: CSSProperties = {
     top: y,
@@ -124,17 +266,7 @@ function Renglon({
     width: anchoLinea,
     textAlign: centrar ? 'center' : 'left',
   }
-  const dato = valor ? (
-    href ? (
-      <Link to={href} className="dato" style={linea}>
-        {valor}
-      </Link>
-    ) : (
-      <span className="dato" style={linea}>
-        {valor}
-      </span>
-    )
-  ) : null
+  const dato = valor ? <DatoRenglon valor={valor} href={href} estilo={linea} ajustar={ajustar} /> : null
   return (
     <>
       <span className="solo-formato etiqueta" style={{ top: y, left: x, width: anchoEtiqueta }}>
@@ -351,6 +483,7 @@ function Certificado({ horse }: { horse: CaballoPublico }) {
         anchoEtiqueta={mmX(0.7)}
         anchoLinea={mmX(3)}
         valor={mayus(horse.criador)}
+        ajustar
       />
       <Renglon
         y={mmY(6.56)}
@@ -359,6 +492,7 @@ function Certificado({ horse }: { horse: CaballoPublico }) {
         anchoEtiqueta={mmX(0.95)}
         anchoLinea={mmX(2.35)}
         valor={mayus(horse.expositor)}
+        ajustar
       />
 
       <div className="solo-formato firma" style={{ left: mmX(0.45) }}>

@@ -450,6 +450,28 @@
   text-decoration: none;
 }
 
+.hoja-papel .dato.dato-ajustable {
+  overflow: hidden;
+}
+
+.hoja-papel .dato.dato-dos-lineas {
+  white-space: normal;
+  overflow: hidden;
+  line-height: 1.05;
+  overflow-wrap: break-word;
+}
+
+.hoja-papel .dato.dato-dos-lineas .dato-linea {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.hoja-papel .dato a {
+  color: inherit;
+  text-decoration: none;
+}
+
 .hoja-papel .linea {
   height: 0;
   border-bottom: 1px solid #1a1a1a;
