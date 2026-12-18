@@ -4,7 +4,7 @@ import { AyudaGuia } from '../../components/AyudaGuia'
 import { SearchInput } from '../../components/SearchInput'
 import { categoriaPorSlug, type BuscaLista } from '../../admin/categorias'
 import { useAuth } from '../../lib/auth-context'
-import { esClaseCapon, sexoRegistro } from '../../lib/campeonato'
+import { esClaseCapon, esClaseFueraDeConcurso, sexoRegistro } from '../../lib/campeonato'
 import {
   borrarAcceso,
   cambiarEstiloJueces,
@@ -665,7 +665,12 @@ function categoriasQueNoAplican(
       .map((s) => s.categoria.codigo),
   )
   const macho = sexoRegistro(caballo.sexo) === 'M'
-  return catalogo.filter((c) => !aplicables.has(c.codigo) && (macho || !esClaseCapon(c.nombre)))
+  return catalogo.filter(
+    (c) =>
+      !aplicables.has(c.codigo) &&
+      (macho || !esClaseCapon(c.nombre)) &&
+      !esClaseFueraDeConcurso(c.nombre),
+  )
 }
 
 /** Buscador de equitación, con alta y la edad calculada el día de la competencia. */
@@ -905,6 +910,17 @@ function Inscripcion({
   const otraCodigoEfectivo = otras.some((c) => c.codigo === otraCodigo) ? otraCodigo : (otras[0]?.codigo ?? null)
   const otraElegida = otras.find((c) => c.codigo === otraCodigoEfectivo) ?? null
   const listaOtrasVisible = mostrarOtras || (caballo != null && meses != null && recomendadas.length === 0)
+  const ratificacion =
+    caballo && meses != null
+      ? (catalogo.find((c) => esClaseFueraDeConcurso(c.nombre) && meses >= c.desde && meses <= c.hasta) ?? null)
+      : null
+  const yaEnRatificacion =
+    ratificacion != null &&
+    clases.some(
+      (clase) =>
+        clase.eventoCodigo === ratificacion.codigo &&
+        clase.inscritos.some((item) => item.caballoCodigo === caballo?.codigo),
+    )
 
   async function inscribirEn(categoria: CategoriaCatalogo | null, fuera: boolean) {
     if (!caballo || !categoria) return
@@ -922,8 +938,6 @@ function Inscripcion({
     try {
       await onInscribir(categoria, caballo, pagado, montador)
       setAviso(`${formatNombre(caballo.nombre)} quedó inscrito en ${categoria.nombre}.`)
-      setCaballo(null)
-      setBusqueda('')
       setMostrarOtras(false)
     } catch (err) {
       setAviso(err instanceof Error ? err.message : 'No se pudo inscribir.')
@@ -1065,6 +1079,23 @@ function Inscripcion({
                   </button>
                 </>
               )}
+              {ratificacion ? (
+                <div className="mt-4 rounded-[10px] border border-border bg-surface px-3 py-3">
+                  <p className="typo-label">{ratificacion.nombre}</p>
+                  <p className="typo-caption mt-1 text-muted">
+                    Machos y hembras juntos, desde los 31 meses. Se juzga como las demás clases y no da puntos de
+                    ranking. El caballo puede estar también en la clase de su edad.
+                  </p>
+                  <button
+                    type="button"
+                    className="typo-btn mt-3 rounded-[10px] border border-gold px-4 py-2 text-gold disabled:opacity-50"
+                    disabled={yaEnRatificacion}
+                    onClick={() => void inscribirEn(ratificacion, false)}
+                  >
+                    {yaEnRatificacion ? 'Ya está en esta clase' : 'Inscribir en esta clase'}
+                  </button>
+                </div>
+              ) : null}
               {otras.length > 0 && recomendadas.length > 0 ? (
                 <button
                   type="button"
@@ -1330,7 +1361,11 @@ function InscribirEnCategoria({
   const { meses, sugerencias } = caballo && !equitacion
     ? categoriasDelCaballo(caballo, fecha, [categoria])
     : { meses: null, sugerencias: [] }
-  const corresponde = equitacion || sugerencias.some((s) => s.recomendada)
+  const corresponde =
+    equitacion ||
+    (esClaseFueraDeConcurso(categoria.nombre)
+      ? sugerencias.some((s) => s.categoria.codigo === categoria.codigo)
+      : sugerencias.some((s) => s.recomendada))
 
   return (
     <div className="border-b border-border bg-bg/40 px-4 py-4">
@@ -1723,9 +1758,16 @@ function EditarInscripcion({
         .filter((s) => s.recomendada)
         .map((s) => s.categoria.codigo),
     )
+    const enRango = new Set(
+      categoriasDelCaballo(caballo, fecha, catalogo).sugerencias.map((s) => s.categoria.codigo),
+    )
     return {
-      propias: visibles.filter((c) => aplicables.has(c.codigo)),
-      fuera: visibles.filter((c) => !aplicables.has(c.codigo)),
+      propias: visibles.filter(
+        (c) => aplicables.has(c.codigo) || (esClaseFueraDeConcurso(c.nombre) && enRango.has(c.codigo)),
+      ),
+      fuera: visibles.filter(
+        (c) => !aplicables.has(c.codigo) && !(esClaseFueraDeConcurso(c.nombre) && enRango.has(c.codigo)),
+      ),
     }
   }, [item, fecha, catalogo, clase.eventoCodigo, clases, equitacion])
   const destino = [...opciones.propias, ...opciones.fuera].find((c) => String(c.codigo) === codigo) ?? null

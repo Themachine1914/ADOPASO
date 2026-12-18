@@ -1,4 +1,4 @@
-import { mesesCumplidos } from './campeonato'
+import { esClaseFueraDeConcurso, mesesCumplidos } from './campeonato'
 import {
   categoriasDelCaballo,
   COLUMNAS_CABALLO,
@@ -79,7 +79,7 @@ export async function crearSimulacion(avance: (texto: string) => void): Promise<
   const catalogo = await listarCatalogoCategorias()
   const candidatas = [
     ...catalogo.filter((c) => c.modalidad === 'paso_fino'),
-    ...catalogo.filter((c) => c.modalidad !== 'paso_fino'),
+    ...catalogo.filter((c) => c.modalidad !== 'paso_fino' && !esClaseFueraDeConcurso(c.nombre)),
   ]
   // Montadores reales del registro, para que la revisión de resultados muestre a quién van sus puntos.
   const { data: montadores } = await supabase.from('montadores').select('nombre').limit(40)

@@ -89,6 +89,11 @@ export function esClaseCapon(clase: string | null | undefined): boolean {
   return /capon|castrad/.test(normalizarClase(clase ?? ''))
 }
 
+/** Ratificación o exhibición fuera de concurso: se juzga, pero no da puntos de ranking. */
+export function esClaseFueraDeConcurso(clase: string | null | undefined): boolean {
+  return /fuera de concurso|ratific|exhibicion/.test(normalizarClase(clase ?? ''))
+}
+
 /** Texto de clase listo para reconocer modalidad y sexo. Corrige faltas frecuentes del histórico. */
 export function normalizarClase(nombre: string): string {
   return normalize(nombre)
@@ -114,7 +119,7 @@ export function modalidadDeClase(clase: string | null | undefined, tipo: string 
   if (!t) {
     return tipo === 'Bellas formas' ? 'bellas_formas' : tipo === 'Funcional' ? 'paso_fino' : null
   }
-  if (/jinete|amazona|dueno|duena|montando|fuera de concurso|exhibicion|descendencia|ratific/.test(t)) {
+  if (/jinete|amazona|dueno|duena|montando|descendencia/.test(t) || esClaseFueraDeConcurso(t)) {
     return null
   }
   if (/\bcria\b|\bcrias\b|para cria|con su cria|con sus crias/.test(t)) return null
