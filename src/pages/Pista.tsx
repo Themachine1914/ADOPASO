@@ -888,7 +888,7 @@ function GranCampeonato({
     <section className="rounded-[12px] border border-gold/40 bg-surface p-4">
       <h2 className="typo-name text-lg">Gran campeonato</h2>
       <p className="typo-meta mt-1">
-        El 1.º y el 2.º de cada grupo de 49 meses en adelante entran solos cuando se cierra su categoría.
+        El 1.º y el 2.º entran solos cuando se cierra su categoría, si tienen 49 meses cumplidos ese día.
       </p>
       {grandes.length === 0 ? (
         <p className="typo-meta mt-3">Todavía no hay clasificados.</p>

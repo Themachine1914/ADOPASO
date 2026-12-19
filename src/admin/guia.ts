@@ -449,7 +449,7 @@ export const GUIA: CategoriaGuia[] = [
           'En la categoría pulse «Digitar resultados» y luego «Empezar».',
           'Si un caballo quedó fuera, elija el motivo en «Excusar un inscrito».',
           'Anote el 1.º al 5.º de cada juez y pulse «Finalizar» en su libreta.',
-          'Pulse «Cerrar categoría». El 1.º y el 2.º pasan solos al gran campeonato.',
+          'Pulse «Cerrar categoría». El 1.º y el 2.º pasan solos al gran campeonato si tienen 49 meses cumplidos ese día.',
           'Si todos los inscritos quedan excusados, pulse «Cerrar como desierta». No hay puestos y esa categoría no pasa al gran campeonato.',
           'En Gran campeonato, «Anotar a mano» digita la votación de cada juez. Esa misma pantalla sirve durante la competencia y cuando ya pasó.',
         ],
@@ -458,7 +458,7 @@ export const GUIA: CategoriaGuia[] = [
       {
         pregunta: '¿Cómo se juzga el gran campeonato?',
         respuesta:
-          'El 1.º y el 2.º de cada grupo de 49 meses en adelante entran solos al cerrar su categoría. También entran performance, placer y bellas formas, con los grupos que ya tienen. Machos y hembras van en gran campeonatos distintos. No hay pre-pista ni Formato A: se va al recorrido individual y a la votación.',
+          'El 1.º y el 2.º entran solos al cerrar su categoría, si el ejemplar tiene 49 meses cumplidos el día de la competencia. En performance, placer y bellas formas el grupo puede empezar antes, pero quien tiene 48 meses o menos no pasa. Machos y hembras van en gran campeonatos distintos. No hay pre-pista ni Formato A: se va al recorrido individual y a la votación.',
         pasos: [
           'En el menú, debajo de «Competencias en vivo», abra «Gran campeonato». Ahí se ve quién ya clasificó y de qué categoría vino. La lista se actualiza sola al cerrar cada categoría.',
           'En vivo: la mesa técnica, en su pantalla, pulsa «Votar» cuando esa clase va a la pista. Los jueces eligen gran campeón, gran campeón reservado y primer a cuarto finalista. Quedan dos caballos sin premio.',
@@ -466,7 +466,7 @@ export const GUIA: CategoriaGuia[] = [
           'Gana la suma más baja. El 0 es el primer lugar y el 1 el segundo. Si solo hay dos ejemplares, se vota nada más el 0 y el 1. Si hay más, el siguiente lugar es 2, y así hasta el 5. Quien no fue votado cuenta un lugar peor que el último votado.',
           'Al sincronizar, esos premios valen 40, 30, 20, 15, 10 y 5 puntos, iguales para el caballo, el criador y el exhibidor. El gran campeón queda marcado como campeón.',
         ],
-        nota: 'Si la mesa ya abrió el gran campeonato en vivo, no se puede capturar a mano, y al revés. Reabrir una categoría que ya alimentó el gran campeonato lo saca de la lista solo mientras ese gran campeonato no haya empezado. El tercer puesto de una categoría no clasifica. Los grupos de 48 meses o menos no entran.',
+        nota: 'Si la mesa ya abrió el gran campeonato en vivo, no se puede capturar a mano, y al revés. Reabrir una categoría que ya alimentó el gran campeonato lo saca de la lista solo mientras ese gran campeonato no haya empezado. El tercer puesto de una categoría no clasifica. Un ejemplar de 48 meses o menos no entra, aunque su grupo empiece antes de los 49.',
       },
       {
         pregunta: '¿Cada cuánto se actualizan las pantallas?',
