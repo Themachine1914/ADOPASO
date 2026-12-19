@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { AyudaGuia } from '../../components/AyudaGuia'
+import { PasosFlujo } from '../../components/PasosFlujo'
 import { SearchInput } from '../../components/SearchInput'
 import { categoriaPorSlug, type BuscaLista } from '../../admin/categorias'
 import { useAuth } from '../../lib/auth-context'
@@ -37,6 +38,7 @@ import {
   numerarCompetencia,
   quitarInscripcion,
   reasignarJuez,
+  siguienteAccion,
   ultimoGrupo,
   type CaballoInscribible,
   type CategoriaCatalogo,
@@ -269,7 +271,7 @@ export function AdminCompetencia() {
                             : etiquetaFase(clase.fase)}
                     </span>
                     {clase.modoCaptura === 'manual' ? (
-                      <span className="typo-caption font-medium text-gold">A mano</span>
+                      <span className="typo-caption font-medium text-gold">Mesa digita</span>
                     ) : clase.modoCaptura === 'en_vivo' ? (
                       <span className="typo-caption font-medium text-amber-300">En vivo</span>
                     ) : clase.modoCaptura === 'resultados' ? (
@@ -290,25 +292,21 @@ export function AdminCompetencia() {
                         {clase.fase === 'inscripcion' ? 'Cerrar y numerar' : 'Numerar los nuevos'}
                       </button>
                     ) : null}
-                    {clase.modoCaptura === 'en_vivo' || clase.modoCaptura === 'resultados' ? (
+                    {clase.modoCaptura === 'resultados' ? (
                       <button
                         type="button"
                         disabled
                         className="typo-btn rounded-[10px] border border-border px-3 py-1.5 text-sm text-muted disabled:opacity-60"
-                        title={
-                          clase.modoCaptura === 'resultados'
-                            ? 'Esta categoría se está digitando como resultados.'
-                            : 'Esta categoría ya se está juzgando en vivo. No se puede capturar a mano.'
-                        }
+                        title="Esta categoría se está digitando como resultados."
                       >
-                        Introducir datos manual
+                        Digitar de respaldo
                       </button>
                     ) : (
                       <Link
                         to={`/admin/competencias/${competencia.id}/captura/${clase.id}`}
                         className="typo-btn rounded-[10px] bg-gold px-3 py-1.5 text-sm text-bg"
                       >
-                        Introducir datos manual
+                        Digitar de respaldo
                       </Link>
                     )}
                     {!clase.esGranCampeonato &&
@@ -334,6 +332,26 @@ export function AdminCompetencia() {
                       Libretas y cómputo
                     </Link>
                   </div>
+                </div>
+                <div className="border-t border-border px-4 py-3">
+                  <PasosFlujo
+                    compacto
+                    clase={{
+                      fase: clase.fase,
+                      esGranCampeonato: clase.esGranCampeonato,
+                      conFormatoA: clase.conFormatoA,
+                    }}
+                  />
+                  <p className="typo-meta mt-2">
+                    {siguienteAccion({
+                      fase: clase.fase,
+                      modoCaptura: clase.modoCaptura,
+                      esGranCampeonato: clase.esGranCampeonato,
+                      conFormatoA: clase.conFormatoA,
+                      ejemplares: clase.inscritos,
+                      enPista: competencia.claseActiva === clase.id && clase.fase !== 'cerrada',
+                    })}
+                  </p>
                 </div>
                 {admiteInscripcion && agregando === clase.id ? (
                   <InscribirEnCategoria

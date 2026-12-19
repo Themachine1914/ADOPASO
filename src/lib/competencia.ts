@@ -91,7 +91,7 @@ export interface Inscripcion {
   origenPuesto?: number | null
 }
 
-/** manual: una persona captura la categoría. en_vivo: pre-pista, jueces y mesa. */
+/** manual: la mesa técnica o el administrador digitan. en_vivo: pre-pista, jueces y mesa. */
 export type ModoCaptura = 'manual' | 'en_vivo' | 'resultados'
 
 export interface ClaseCompetencia {
@@ -103,6 +103,8 @@ export interface ClaseCompetencia {
   modoCaptura: ModoCaptura | null
   /** Lo arman el 1.º y el 2.º de los grupos adultos. No se inscribe como las demás. */
   esGranCampeonato: boolean
+  /** Falso cuando la categoría no lleva Formato A. */
+  conFormatoA: boolean
   inscritos: Inscripcion[]
 }
 
@@ -297,7 +299,7 @@ export async function cargarCompetencia(id: string): Promise<DetalleCompetencia 
     supabase
       .from('juzgamientos')
       .select(
-        'id, evento_codigo, categoria, fase, orden, modo_captura, es_gran_campeonato, juzgamiento_ejemplares!juzgamiento_ejemplares_juzgamiento_id_fkey (id, numero, caballo_codigo, nombre, sexo, nacimiento, propietario, montador, pagado, asistio, origen_categoria, origen_puesto)',
+        'id, evento_codigo, categoria, fase, orden, modo_captura, es_gran_campeonato, con_formato_a, juzgamiento_ejemplares!juzgamiento_ejemplares_juzgamiento_id_fkey (id, numero, caballo_codigo, nombre, sexo, nacimiento, propietario, montador, pagado, asistio, origen_categoria, origen_puesto)',
       )
       .eq('competencia_id', id)
       .order('orden', { ascending: true }),
@@ -316,6 +318,7 @@ export async function cargarCompetencia(id: string): Promise<DetalleCompetencia 
       fase: String(row.fase) as Fase,
       modoCaptura: modoCapturaDe(row.modo_captura),
       esGranCampeonato: Boolean(row.es_gran_campeonato),
+      conFormatoA: row.con_formato_a !== false,
       inscritos: ((row.juzgamiento_ejemplares ?? []) as Record<string, unknown>[])
         .map((e) => ({
           id: String(e.id),
@@ -1183,6 +1186,46 @@ export function faltantesParaFase(
   return faltan
 }
 
+/** Texto corto de lo que sigue, para que la mesa y el administrador sepan cómo avanzar. */
+export function siguienteAccion(clase: {
+  fase: Fase
+  modoCaptura?: ModoCaptura | null
+  esGranCampeonato?: boolean
+  conFormatoA?: boolean
+  ejemplares: Array<{
+    numero: number | null
+    asistio: boolean | null
+    escogido?: boolean
+    excusa?: string | null
+  }>
+  enPista?: boolean
+}): string {
+  if (clase.fase === 'cerrada') return 'Categoría cerrada. Imprima el acta y siga con la siguiente.'
+  if (clase.fase === 'inscripcion') {
+    return clase.esGranCampeonato
+      ? 'Cuando haya clasificados, la mesa abre el gran campeonato.'
+      : 'Cierre la inscripción y numere la categoría.'
+  }
+  if (clase.enPista === false) {
+    return 'Ya está numerada. Espere a que la mesa la saque a pista, o sáquela cuando termine la que está en curso.'
+  }
+  const lista = clase.ejemplares.filter((item) => item.numero != null)
+  const sinMarca = lista.filter((item) => item.asistio == null).length
+  if (clase.fase === 'prepista') {
+    if (sinMarca > 0) return `Confirme la asistencia: faltan ${sinMarca} por marcar.`
+    if (clase.conFormatoA !== false && !clase.esGranCampeonato) return 'Asistencia lista. Siga al Formato A o abra el recorrido si no lleva Formato A.'
+    return 'Asistencia lista. Abra el recorrido individual.'
+  }
+  if (clase.fase === 'formato_a') return 'Anote el Formato A de cada juez, finalice las libretas y marque quién pasa.'
+  if (clase.fase === 'individual') return 'Revise quién sigue en pista y las excusas. Después abra la votación final.'
+  if (clase.fase === 'votacion') {
+    return clase.esGranCampeonato
+      ? 'Anote los títulos de cada juez, finalice las libretas y cierre el gran campeonato.'
+      : 'Anote el 1.º al 5.º de cada juez, finalice las libretas y cierre la categoría.'
+  }
+  return etiquetaFase(clase.fase)
+}
+
 export interface EstadoPista {
   rol: RolAcceso
   juezPuesto: number | null
@@ -1254,6 +1297,7 @@ export async function pistaFormatoA(
   numero: number,
   marcado: boolean,
   manual = false,
+  juezPuesto: number | null = null,
 ): Promise<void> {
   const { error } = await supabase.rpc('acceso_formato_a', {
     p_codigo: codigo,
@@ -1261,6 +1305,7 @@ export async function pistaFormatoA(
     p_numero: numero,
     p_marcado: marcado,
     p_manual: manual,
+    p_juez: juezPuesto,
   })
   if (error) throw mensaje(error)
 }
@@ -1271,6 +1316,7 @@ export async function pistaVotar(
   lugar: string,
   numero: number | null,
   manual = false,
+  juezPuesto: number | null = null,
 ): Promise<void> {
   const { error } = await supabase.rpc('acceso_votar', {
     p_codigo: codigo,
@@ -1278,6 +1324,7 @@ export async function pistaVotar(
     p_lugar: lugar,
     p_numero: numero,
     p_manual: manual,
+    p_juez: juezPuesto,
   })
   if (error) throw mensaje(error)
 }
@@ -1298,6 +1345,7 @@ export async function pistaExcusaVoto(
   numero: number,
   motivo: Excusa | null,
   manual = false,
+  juezPuesto: number | null = null,
 ): Promise<void> {
   const { error } = await supabase.rpc('acceso_excusa_voto', {
     p_codigo: codigo,
@@ -1305,15 +1353,22 @@ export async function pistaExcusaVoto(
     p_numero: numero,
     p_motivo: motivo ?? '',
     p_manual: manual,
+    p_juez: juezPuesto,
   })
   if (error) throw mensaje(error)
 }
 
-export async function pistaFinalizarVotacion(codigo: string, claseId: string, manual = false): Promise<void> {
+export async function pistaFinalizarVotacion(
+  codigo: string,
+  claseId: string,
+  manual = false,
+  juezPuesto: number | null = null,
+): Promise<void> {
   const { error } = await supabase.rpc('acceso_finalizar_votacion', {
     p_codigo: codigo,
     p_clase: claseId,
     p_manual: manual,
+    p_juez: juezPuesto,
   })
   if (error) throw mensaje(error)
 }
