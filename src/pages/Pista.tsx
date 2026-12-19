@@ -31,6 +31,7 @@ import {
   pistaNumeroEjemplar,
   pistaAsistencia,
   pistaElegirClase,
+  pistaPrepistaActiva,
   pistaEscoger,
   pistaExcusaVoto,
   pistaFase,
@@ -222,6 +223,12 @@ function Sala({ codigo, onSalir }: { codigo: string; onSalir: () => void }) {
 
         {estado.rol === 'mesa' ? (
           <div className="mt-6">
+            <InterruptorPrepista estado={estado} codigo={codigo} hacer={hacer} />
+          </div>
+        ) : null}
+
+        {estado.rol === 'mesa' ? (
+          <div className="mt-6">
             <GranCampeonato estado={estado} codigo={codigo} hacer={hacer} enCurso={enCurso?.categoria ?? null} />
           </div>
         ) : null}
@@ -263,7 +270,14 @@ function Sala({ codigo, onSalir }: { codigo: string; onSalir: () => void }) {
                       <AvisoResultados />
                     ) : (
                       <>
-                        {estado.rol === 'prepista' ? <PrePista clase={enCurso} codigo={codigo} hacer={hacer} /> : null}
+                        {estado.rol === 'prepista' ? (
+                          <PrePista
+                            clase={enCurso}
+                            codigo={codigo}
+                            hacer={hacer}
+                            activa={estado.competencia.prepistaActiva === true}
+                          />
+                        ) : null}
                         {estado.rol === 'juez' ? <Juez clase={enCurso} estado={estado} codigo={codigo} hacer={hacer} /> : null}
                       </>
                     )}
@@ -390,11 +404,24 @@ function ListaSoloLectura({ clase }: { clase: ClasePista }) {
   )
 }
 
-function PrePista({ clase, codigo, hacer }: { clase: ClasePista; codigo: string; hacer: Hacer }) {
-  if (clase.modoCaptura === 'manual') {
+function PrePista({
+  clase,
+  codigo,
+  hacer,
+  activa,
+}: {
+  clase: ClasePista
+  codigo: string
+  hacer: Hacer
+  activa: boolean
+}) {
+  if (clase.modoCaptura === 'manual' && !activa) {
     return (
       <section>
-        <AvisoCapturaManual />
+        <p className="typo-lead mt-6 rounded-[12px] border border-gold/40 bg-surface px-4 py-4">
+          La mesa técnica está digitando esta categoría. Usted puede ver la lista. Para confirmar caballos y poner
+          números, la mesa técnica tiene que activar la pre-pista.
+        </p>
         <ListaSoloLectura clase={clase} />
       </section>
     )
@@ -439,6 +466,49 @@ function PrePista({ clase, codigo, hacer }: { clase: ClasePista; codigo: string;
           </li>
         ))}
       </ul>
+    </section>
+  )
+}
+
+/** Mesa: interruptor que deja a la pre-pista confirmar y numerar mientras la mesa digita. */
+function InterruptorPrepista({ estado, codigo, hacer }: { estado: EstadoPista; codigo: string; hacer: Hacer }) {
+  const activa = estado.competencia.prepistaActiva === true
+  const [guardando, setGuardando] = useState(false)
+  return (
+    <section className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-border bg-surface px-4 py-3">
+      <div className="min-w-0 flex-1">
+        <p className="typo-name text-base">Pre-pista {activa ? 'activa' : 'apagada'}</p>
+        <p className="typo-meta mt-1">
+          {activa
+            ? 'La pre-pista confirma los caballos que participan y les pone número en la categoría en pista. Usted también puede hacerlo.'
+            : 'La pre-pista solo mira. Usted confirma los caballos y pone los números.'}
+          {estado.competencia.hayPrepista === false ? ' No hay código de pre-pista: créelo en «Códigos de acceso».' : ''}
+        </p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={activa}
+        aria-label="Activar pre-pista"
+        disabled={guardando}
+        onClick={() =>
+          void hacer(async () => {
+            setGuardando(true)
+            try {
+              await pistaPrepistaActiva(codigo, !activa)
+            } finally {
+              setGuardando(false)
+            }
+          })
+        }
+        className={`relative h-8 w-14 shrink-0 rounded-full border transition-colors disabled:opacity-50 ${
+          activa ? 'border-gold bg-gold' : 'border-border bg-bg'
+        }`}
+      >
+        <span
+          className={`absolute top-1 h-6 w-6 rounded-full transition-all ${activa ? 'left-7 bg-bg' : 'left-1 bg-ink/60'}`}
+        />
+      </button>
     </section>
   )
 }

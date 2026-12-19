@@ -401,7 +401,8 @@ export const GUIA: CategoriaGuia[] = [
       {
         pregunta: '¿Qué hace la pre-pista?',
         respuesta:
-          'Ve la lista de la categoría que está en pista con número y nombre, y marca «Participante confirmado» o «No asistió». El que no asistió queda fuera: los jueces no lo pueden marcar ni votar.',
+          'Ve la lista de la categoría que está en pista con número y nombre, y marca «Participante confirmado» o «No asistió». El que no asistió queda fuera: los jueces no lo pueden marcar ni votar. También pone los números con «Cambiar números».',
+        nota: 'Si la mesa técnica está digitando la categoría, la pre-pista solo mira hasta que la mesa encienda el interruptor «Pre-pista» arriba en su pantalla. Con el interruptor encendido, la pre-pista confirma y pone números, y la mesa ve los cambios en unos segundos. La mesa lo puede apagar cuando quiera.',
       },
       {
         pregunta: '¿Qué hacen los jueces?',
@@ -417,7 +418,7 @@ export const GUIA: CategoriaGuia[] = [
         pasos: [
           'Elige la categoría que sale a pista con «Sacar a pista». Nadie la puede cambiar hasta que la mesa la finalice.',
           'Arriba ve los pasos y en cuál va. El texto debajo dice qué falta para avanzar.',
-          'Cambia números, confirma asistencia o marca «No asistió».',
+          'Cambia números, confirma asistencia o marca «No asistió». Si enciende el interruptor «Pre-pista», la pre-pista también lo puede hacer desde su pantalla.',
           'Cambia el paso de la categoría en orden: Pre-pista → Formato A → Recorrido individual → Votación final → Cerrada. Si elige un paso que todavía no se puede abrir, la pantalla dice qué falta.',
           'Anota el Formato A, las excusas y el 1.º al 5.º de cada juez, escribiendo el número. Finalice cada libreta.',
           'En el formato A, con «Pasar a todos los que marcó algún juez» pasan los marcados (según el reglamento basta con un juez); también puede marcar «Pasa» uno por uno.',
@@ -437,7 +438,7 @@ export const GUIA: CategoriaGuia[] = [
           'En la votación final escriba el 1.º al 5.º de cada juez y finalice cada libreta.',
           'Pulse «Finalizar categoría», revise la hoja de cómputo y pulse «Imprimir acta (PDF)».',
         ],
-        nota: 'Mientras la mesa digita, jueces y pre-pista solo miran. El administrador usa el mismo camino desde «Digitar de respaldo». Si la categoría ya iba en vivo, la mesa o el administrador pueden tomarla y seguir digitando. «Cerrar y numerar» no elige el camino.',
+        nota: 'Mientras la mesa digita, los jueces solo miran. La pre-pista también, salvo que la mesa encienda el interruptor «Pre-pista». El administrador usa el mismo camino desde «Digitar de respaldo». Si la categoría ya iba en vivo, la mesa o el administrador pueden tomarla y seguir digitando. «Cerrar y numerar» no elige el camino.',
       },
       {
         pregunta: '¿Cómo digito los resultados si la competencia ya pasó?',
