@@ -10,7 +10,7 @@ import {
   LUGARES_PUESTO,
   PREMIO_GRAN,
   SIN_VOTO,
-  SIN_VOTO_GRAN,
+  sinVotoGran,
   type LugarF2,
 } from '../../lib/computo'
 import { etiquetaJuez, type EstiloJueces } from '../../lib/competencia'
@@ -628,7 +628,7 @@ function Hoja({
                 </th>
                 {fila.porJuez.map((puntos, indice) => (
                   <td key={`${fila.numero}-${indice}`} className="border border-[#1c1408] px-2 py-2">
-                    {puntos ?? (fila.total != null ? (gran ? SIN_VOTO_GRAN : SIN_VOTO) : '')}
+                    {puntos ?? (fila.total != null ? (gran ? sinVotoGran(filas.length) : SIN_VOTO) : '')}
                   </td>
                 ))}
                 <td className="border border-[#1c1408] px-2 py-2 font-semibold">{fila.total ?? ''}</td>

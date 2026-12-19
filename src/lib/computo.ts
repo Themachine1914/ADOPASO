@@ -7,7 +7,7 @@ export const LUGARES_PUESTO = ['1', '2', '3', '4', '5'] as const
 /** Lugares del gran campeonato, en el orden de la libreta. */
 export const LUGARES_GRAN = ['GC', 'GCR', '1', '2', '3', '4'] as const
 
-/** Gran campeón vale 0 y el cuarto finalista vale 5. El 0 es mejor lugar que el 1. Quien no fue votado cuenta como 6. */
+/** 0 es el primer lugar y 1 el segundo. Con dos ejemplares solo se usan esos dos. */
 export const RANGO_GRAN: Record<(typeof LUGARES_GRAN)[number], number> = {
   GC: 0,
   GCR: 1,
@@ -17,6 +17,16 @@ export const RANGO_GRAN: Record<(typeof LUGARES_GRAN)[number], number> = {
   '4': 5,
 }
 
+/** Lugares que se votan: uno por ejemplar, hasta seis. Con dos ejemplares son solo 0 y 1. */
+export function lugaresGranCampeonato(enFinal: number): Array<(typeof LUGARES_GRAN)[number]> {
+  return LUGARES_GRAN.slice(0, Math.min(LUGARES_GRAN.length, Math.max(0, enFinal)))
+}
+
+/** Quien no fue votado cuenta un lugar peor que el último que sí se vota. Con dos ejemplares, cuenta como 2. */
+export function sinVotoGran(enFinal: number): number {
+  return lugaresGranCampeonato(enFinal).length
+}
+
 export const ETIQUETA_GRAN: Record<(typeof LUGARES_GRAN)[number], string> = {
   GC: 'Gran campeón',
   GCR: 'Gran campeón reservado',
@@ -24,6 +34,10 @@ export const ETIQUETA_GRAN: Record<(typeof LUGARES_GRAN)[number], string> = {
   '2': 'Segundo finalista',
   '3': 'Tercer finalista',
   '4': 'Cuarto finalista',
+}
+
+export function etiquetaLugarGran(lugar: (typeof LUGARES_GRAN)[number]): string {
+  return `${RANGO_GRAN[lugar]} · ${ETIQUETA_GRAN[lugar]}`
 }
 
 /** Título del puesto ya calculado: 1 es gran campeón y 6 es cuarto finalista. */
@@ -39,9 +53,6 @@ export const PREMIO_GRAN = [
 
 /** Reglamento 2019: donde un juez no puso al ejemplar en su votación final, cuenta como 6. */
 export const SIN_VOTO = 6
-
-/** En el gran campeonato hay seis lugares (0 a 5), así que quien queda fuera cuenta como 6. */
-export const SIN_VOTO_GRAN = 6
 
 export const LEYENDA_F2: Record<(typeof LUGARES_F2)[number], string> = {
   GC: 'Gran campeón',
@@ -157,23 +168,28 @@ export function lugaresCapturados(
   return mapa
 }
 
-/** Hoja del gran campeonato. Misma regla de suma, con los seis títulos (0 es el mejor) y el 6 para quien no fue votado. */
+/** Hoja del gran campeonato. 0 es el primer lugar y 1 el segundo. Con dos ejemplares solo entran esos dos. */
 export function hojaGranCampeonato(
   ejemplares: EjemplarComputo[],
   jueces: number[],
   votos: VotoComputo[],
 ): FilaComputo[] {
   const escogidos = ejemplares.filter((e) => e.escogido).sort((a, b) => a.numero - b.numero)
+  const lugares = lugaresGranCampeonato(escogidos.length)
+  const sinVoto = sinVotoGran(escogidos.length)
 
   const filas: FilaComputo[] = escogidos.map((ejemplar) => {
     const porJuez = jueces.map((puesto) => {
       const voto = votos.find(
-        (v) => v.juezPuesto === puesto && v.ejemplarNumero === ejemplar.numero && v.lugar in RANGO_GRAN,
+        (v) =>
+          v.juezPuesto === puesto &&
+          v.ejemplarNumero === ejemplar.numero &&
+          lugares.includes(v.lugar as (typeof LUGARES_GRAN)[number]),
       )
       return voto ? RANGO_GRAN[voto.lugar as keyof typeof RANGO_GRAN] : null
     })
     const votado = jueces.length > 0 && porJuez.some((n) => n != null)
-    const total = votado ? porJuez.reduce<number>((suma, n) => suma + (n ?? SIN_VOTO_GRAN), 0) : null
+    const total = votado ? porJuez.reduce<number>((suma, n) => suma + (n ?? sinVoto), 0) : null
     return { numero: ejemplar.numero, nombre: ejemplar.nombre, porJuez, total, completo: votado, puesto: null }
   })
 
@@ -181,7 +197,7 @@ export function hojaGranCampeonato(
     .filter((fila) => fila.total != null)
     .sort((a, b) => {
       if (a.total !== b.total) return (a.total ?? 0) - (b.total ?? 0)
-      for (let lugar = 0; lugar < LUGARES_GRAN.length; lugar += 1) {
+      for (let lugar = 0; lugar < lugares.length; lugar += 1) {
         const deA = a.porJuez.filter((n) => n === lugar).length
         const deB = b.porJuez.filter((n) => n === lugar).length
         if (deA !== deB) return deB - deA
