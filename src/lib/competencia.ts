@@ -1692,11 +1692,12 @@ export async function pistaExcusarResultado(
   if (error) throw mensaje(error)
 }
 
-export async function pistaAbrirGran(codigo: string, claseId: string, manual = false): Promise<void> {
+export async function pistaAbrirGran(codigo: string, claseId: string, manual = false, otroGrupo = false): Promise<void> {
   const { error } = await supabase.rpc('acceso_abrir_gran_campeonato', {
     p_codigo: codigo,
     p_clase: claseId,
     p_manual: manual,
+    ...(otroGrupo ? { p_otro_grupo: true } : {}),
   })
   if (error) throw mensaje(error)
 }

@@ -259,7 +259,7 @@ function Sala({ codigo, onSalir }: { codigo: string; onSalir: () => void }) {
 
         {estado.rol === 'mesa' ? (
           <div className="mt-6">
-            <GranCampeonato estado={estado} codigo={codigo} hacer={hacer} enCurso={enCurso?.categoria ?? null} />
+            <GranCampeonato estado={estado} codigo={codigo} hacer={hacer} otroGrupo={grupos.length > 0} />
           </div>
         ) : null}
 
@@ -1378,12 +1378,12 @@ function GranCampeonato({
   estado,
   codigo,
   hacer,
-  enCurso,
+  otroGrupo,
 }: {
   estado: EstadoPista
   codigo: string
   hacer: Hacer
-  enCurso: string | null
+  otroGrupo: boolean
 }) {
   const grandes = estado.clases.filter((clase) => clase.esGranCampeonato)
   return (
@@ -1411,9 +1411,9 @@ function GranCampeonato({
                   {clase.fase === 'inscripcion' ? (
                     <button
                       type="button"
-                      disabled={enCurso != null || caballos.length === 0}
+                      disabled={caballos.length === 0}
                       className="typo-btn rounded-[10px] bg-gold px-4 py-3 text-bg disabled:opacity-50"
-                      onClick={() => void hacer(() => pistaAbrirGran(codigo, clase.id, true))}
+                      onClick={() => void hacer(() => pistaAbrirGran(codigo, clase.id, true, otroGrupo))}
                     >
                       Digitar
                     </button>
@@ -1456,10 +1456,9 @@ function ElegirCategoria({
 }) {
   const pendientes = estado.clases.filter(
     (clase) =>
-      !clase.esGranCampeonato &&
-      clase.fase !== 'inscripcion' &&
       clase.fase !== 'cerrada' &&
-      !estado.clasesEnPista.includes(clase.id),
+      !estado.clasesEnPista.includes(clase.id) &&
+      (clase.esGranCampeonato ? numerados(clase).length > 0 : clase.fase !== 'inscripcion'),
   )
   const [elegida, setElegida] = useState('')
   const [preguntar, setPreguntar] = useState(false)
@@ -1493,7 +1492,9 @@ function ElegirCategoria({
           {pendientes.map((clase) => (
             <option key={clase.id} value={clase.id}>
               {clase.categoria}
-              {clase.modoCaptura === 'manual' ? ' · digitación de la mesa' : ''} · {numerados(clase).length} ejemplares
+              {clase.esGranCampeonato ? ' · campeonato' : ''}
+              {clase.modoCaptura === 'manual' ? ' · digitación de la mesa' : ''} · {numerados(clase).length}{' '}
+              {clase.esGranCampeonato ? 'clasificados' : 'ejemplares'}
             </option>
           ))}
         </select>
@@ -1511,7 +1512,38 @@ function ElegirCategoria({
           </button>
         ) : null}
       </div>
-      {preguntar && claseElegida ? (
+      {preguntar && claseElegida?.esGranCampeonato ? (
+        <div role="alertdialog" className="mt-4 rounded-[12px] border border-gold bg-bg p-4">
+          <p className="typo-name text-base">¿Abrir {claseElegida.categoria} en pista?</p>
+          <p className="typo-meta mt-1">
+            El campeonato no lleva pre-pista ni Formato A: los {numerados(claseElegida).length} clasificados pasan directo al
+            recorrido individual.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="typo-btn rounded-[10px] bg-gold px-4 py-2 text-bg"
+              onClick={() =>
+                void hacer(async () => {
+                  if (claseElegida.fase === 'inscripcion') {
+                    await pistaAbrirGran(codigo, claseElegida.id, true, otroGrupo)
+                  } else {
+                    await pistaElegirClase(codigo, claseElegida.id, true, otroGrupo)
+                  }
+                  setPreguntar(false)
+                  onAbierta(claseElegida.id)
+                  onCancelar?.()
+                })
+              }
+            >
+              Abrir el campeonato
+            </button>
+            <button type="button" className="typo-btn rounded-[10px] border border-border px-4 py-2" onClick={() => setPreguntar(false)}>
+              Cancelar
+            </button>
+          </div>
+        </div>
+      ) : preguntar && claseElegida ? (
         <div role="alertdialog" className="mt-4 rounded-[12px] border border-gold bg-bg p-4">
           <p className="typo-name text-base">¿{claseElegida.categoria} lleva Formato A?</p>
           <p className="typo-meta mt-1">
