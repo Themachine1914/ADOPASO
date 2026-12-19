@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useParams } from 'react-router-dom'
 import { etiquetaModalidad, mesesCumplidos, modalidadDeClase } from '../lib/campeonato'
@@ -1989,6 +1989,30 @@ function Mesa({
   const faseJuez: 'formato_a' | 'votacion' | null =
     clase.fase === 'formato_a' ? 'formato_a' : clase.fase === 'votacion' ? 'votacion' : null
   const digita = clase.modoCaptura !== 'en_vivo'
+  // En la votación final, las libretas de los jueces suben arriba y la pantalla va a ellas.
+  const enVotacion = clase.fase === 'votacion'
+  const votosRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (enVotacion) votosRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [enVotacion])
+  const bloqueVotos = (
+    <div ref={votosRef} className="scroll-mt-4 space-y-4">
+      <TablaVotos
+        clase={clase}
+        estado={estado}
+        onVotar={
+          enVotacion
+            ? (puesto, lugar, numero, noContemplo) =>
+                pistaVotar(codigo, clase.id, lugar, numero, true, puesto, noContemplo)
+            : undefined
+        }
+        hacer={hacer}
+      />
+      {enVotacion || clase.fase === 'formato_a' ? (
+        <MesaLibretas clase={clase} estado={estado} codigo={codigo} hacer={hacer} />
+      ) : null}
+    </div>
+  )
 
   if (clase.modoCaptura === 'resultados') return <AvisoResultados />
 
@@ -2134,6 +2158,8 @@ function Mesa({
         ) : null}
       </section>
 
+      {enVotacion ? bloqueVotos : null}
+
       <section>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="typo-name text-lg">
@@ -2228,20 +2254,7 @@ function Mesa({
         <MesaExcusas clase={clase} estado={estado} codigo={codigo} hacer={hacer} />
       ) : null}
 
-      <TablaVotos
-        clase={clase}
-        estado={estado}
-        onVotar={
-          clase.fase === 'votacion'
-            ? (puesto, lugar, numero, noContemplo) =>
-                pistaVotar(codigo, clase.id, lugar, numero, true, puesto, noContemplo)
-            : undefined
-        }
-        hacer={hacer}
-      />
-      {clase.fase === 'votacion' || clase.fase === 'formato_a' ? (
-        <MesaLibretas clase={clase} estado={estado} codigo={codigo} hacer={hacer} />
-      ) : null}
+      {enVotacion ? null : bloqueVotos}
 
       <section>
         <h2 className="typo-name text-lg">Hoja de cómputo</h2>
