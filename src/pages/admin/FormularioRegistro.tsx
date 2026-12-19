@@ -74,6 +74,10 @@ export function FormularioRegistro({
   const [referencia, setReferencia] = useState<Referencia | null>(null)
   const [errorReferencia, setErrorReferencia] = useState<string | null>(null)
   const [guardandoReferencia, setGuardandoReferencia] = useState(false)
+  /** Nombre escrito en el buscador de padre o madre sin elegirlo de la lista. */
+  const [escritos, setEscritos] = useState<Record<string, string>>({})
+  /** Ya se avisó que falta padre o madre; el siguiente Registrar guarda sin ellos. */
+  const [avisoSinPadres, setAvisoSinPadres] = useState(false)
 
   useEffect(() => {
     let vigente = true
@@ -246,22 +250,69 @@ export function FormularioRegistro({
 
   async function enviar(event: FormEvent) {
     event.preventDefault()
-    const problema = validar(campos, valores, creando, { padresOpcionales })
+    let datos = valores
+    let sinPadres = padresOpcionales
+    if (categoria.tabla === 'caballos') {
+      const [adn, microchip] = await Promise.all([
+        revisarDato('adn', datos.adn ?? ''),
+        revisarDato('microchip', datos.microchip ?? ''),
+      ])
+      if (adn || microchip) return
+    }
+    if (categoria.tabla === 'caballos' && creando && !padresOpcionales) {
+      // Si el padre o la madre no aparecen en la lista, no se bloquea el registro:
+      // con un nombre escrito se agrega solo con nombre; sin nombre, se avisa y se deja seguir.
+      const faltan = campos.filter(
+        (c) =>
+          (c.clave === 'padre_codigo' || c.clave === 'madre_codigo') && c.requerido && !(datos[c.clave] ?? '').trim(),
+      )
+      const sinNombre: string[] = []
+      for (const campo of faltan) {
+        const nombre = (escritos[campo.clave] ?? '').trim()
+        const sexo = campo.buscaLista?.crear?.sexo
+        if (nombre && sexo) {
+          const otros = validar(campos, datos, creando, { padresOpcionales: true })
+          if (otros) {
+            setError(otros)
+            return
+          }
+          try {
+            setGuardando(true)
+            const creado = await guardarReferencia(nombre, sexo)
+            const copia = campo.buscaLista?.copiaEn
+            datos = { ...datos, [campo.clave]: creado.codigo, ...(copia ? { [copia]: creado.nombre } : {}) }
+            setValores(datos)
+            setEscritos((e) => ({ ...e, [campo.clave]: '' }))
+          } catch (err) {
+            setError(err instanceof Error ? err.message : 'No se pudo agregar el nombre.')
+            setGuardando(false)
+            return
+          }
+          setGuardando(false)
+        } else {
+          sinNombre.push(campo.clave === 'padre_codigo' ? 'el padre' : 'la madre')
+        }
+      }
+      if (sinNombre.length > 0) {
+        if (!avisoSinPadres) {
+          setAvisoSinPadres(true)
+          setError(
+            `No eligió ${sinNombre.join(' ni ')}. Si no aparece, escriba su nombre en el buscador y se agregará solo con nombre. Si no lo sabe, toque Registrar otra vez y el caballo quedará sin ${sinNombre.join(' ni ')}, pendiente de completar.`,
+          )
+          return
+        }
+      }
+      sinPadres = true
+    }
+    const problema = validar(campos, datos, creando, { padresOpcionales: sinPadres })
     if (problema) {
       setError(problema)
       return
     }
-    if (categoria.tabla === 'caballos') {
-      const [adn, microchip] = await Promise.all([
-        revisarDato('adn', valores.adn ?? ''),
-        revisarDato('microchip', valores.microchip ?? ''),
-      ])
-      if (adn || microchip) return
-    }
     setGuardando(true)
     setError(null)
     try {
-      const clave = await guardarRegistro(categoria, valores, fila)
+      const clave = await guardarRegistro(categoria, datos, fila)
       onGuardado(clave)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo guardar.')
@@ -361,6 +412,14 @@ export function FormularioRegistro({
                       onCrearSoloNombre={
                         campo.buscaLista.crear?.soloNombre ? (nombre) => pedirReferencia(campo, nombre) : undefined
                       }
+                      onEscribir={
+                        esPadre
+                          ? (texto) => {
+                              setEscritos((e) => ({ ...e, [campo.clave]: texto }))
+                              setAvisoSinPadres(false)
+                            }
+                          : undefined
+                      }
                     />
                   ) : campo.tipo === 'area' ? (
                     <textarea
@@ -410,7 +469,12 @@ export function FormularioRegistro({
                       ))}
                     </datalist>
                   ) : null}
-                  {repetidos[campo.clave] ? (
+                  {esPadre && !(valores[campo.clave] ?? '').trim() && (escritos[campo.clave] ?? '').trim() ? (
+                    <span className="typo-caption mt-1 block text-gold">
+                      «{(escritos[campo.clave] ?? '').trim().toUpperCase()}» no está en la lista. Al registrar se agrega solo con
+                      nombre, como información incompleta.
+                    </span>
+                  ) : repetidos[campo.clave] ? (
                     <span className="typo-caption mt-1 block text-flag-red">{repetidos[campo.clave]}</span>
                   ) : avisos[campo.clave] ? (
                     <span className="typo-caption mt-1 block text-gold">{avisos[campo.clave]}</span>

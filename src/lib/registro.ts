@@ -156,6 +156,14 @@ function limpiarBusqueda(texto: string): string {
   return texto.replace(/[,()%*_\\"]/g, ' ').trim()
 }
 
+/**
+ * Patrón para ilike que no depende de las tildes: cada vocal con o sin tilde
+ * se vuelve comodín de una letra, así «María» encuentra «MARIA» y «MARÍA».
+ */
+function patronSinTildes(texto: string): string {
+  return texto.replace(/[aeiouáéíóúàèìòùäëïöü]/gi, '_')
+}
+
 function claveConsulta(pk: string, clave: string): string | number {
   if (pk === 'id' || (pk === 'codigo' && /^\d+$/.test(clave))) return Number(clave)
   return clave
@@ -173,7 +181,7 @@ export async function buscarLista(
   if (excluir) consulta = consulta.neq(busca.valor, busca.valorNumero ? Number(excluir) : excluir)
   const limpio = limpiarBusqueda(texto)
   if (limpio) {
-    const partes = [`${busca.etiqueta}.ilike.%${limpio}%`]
+    const partes = [`${busca.etiqueta}.ilike.%${patronSinTildes(limpio)}%`]
     if (busca.valor !== busca.etiqueta) {
       if (busca.valorNumero && /^\d+$/.test(limpio)) partes.push(`${busca.valor}.eq.${limpio}`)
       else if (!busca.valorNumero) partes.push(`${busca.valor}.ilike.%${limpio}%`)
@@ -296,7 +304,12 @@ export function validar(
     const texto = (valores[campo.clave] ?? '').trim()
     const esPadre = campo.clave === 'padre_codigo' || campo.clave === 'madre_codigo'
     const requerido = campo.requerido && !(esPadre && padresLibres)
-    if (requerido && !texto) return `Falta «${campo.etiqueta}».`
+    if (requerido && !texto) {
+      if (esPadre) {
+        return `Falta «${campo.etiqueta}». Búsquelo por nombre; si no aparece, toque «+ Agregar solo con nombre» al final de la lista.`
+      }
+      return `Falta «${campo.etiqueta}».`
+    }
     if (texto && campo.tipo === 'numero' && !Number.isFinite(Number(texto))) {
       return `«${campo.etiqueta}» debe ser un número.`
     }

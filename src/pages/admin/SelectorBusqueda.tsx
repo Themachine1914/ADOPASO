@@ -17,6 +17,8 @@ interface Props {
   onCrear?: () => void
   /** Alta con el texto que ya se escribió en el buscador. */
   onCrearSoloNombre?: (nombreEscrito: string) => void
+  /** Texto escrito en el buscador que todavía no se eligió de la lista. */
+  onEscribir?: (texto: string) => void
 }
 
 export function SelectorBusqueda({
@@ -29,6 +31,7 @@ export function SelectorBusqueda({
   onElegir,
   onCrear,
   onCrearSoloNombre,
+  onEscribir,
 }: Props) {
   const listaId = useId()
   const caja = useRef<HTMLDivElement>(null)
@@ -131,11 +134,13 @@ export function SelectorBusqueda({
     setTexto('')
     setConsulta('')
     setAbierto(true)
+    onEscribir?.('')
   }
 
   function elegir(opcion: OpcionBusqueda) {
     setRotulo(opcion.etiqueta)
     setAbierto(false)
+    onEscribir?.('')
     onElegir(opcion)
   }
 
@@ -161,6 +166,7 @@ export function SelectorBusqueda({
         onChange={(event) => {
           setTexto(event.target.value)
           setAbierto(true)
+          onEscribir?.(event.target.value)
         }}
         onKeyDown={(event) => {
           if (event.key === 'Enter') event.preventDefault()
@@ -202,7 +208,11 @@ export function SelectorBusqueda({
                 ) : fallo ? (
                   <p className="typo-caption px-3 py-2">No se pudo buscar. Intente de nuevo.</p>
                 ) : opciones.length === 0 ? (
-                  <p className="typo-caption px-3 py-2">Ningún registro coincide.</p>
+                  <p className="typo-caption px-3 py-2">
+                    {onCrearSoloNombre && texto.trim()
+                      ? 'No está registrado. Agréguelo abajo con «+ Agregar solo con nombre».'
+                      : 'Ningún registro coincide.'}
+                  </p>
                 ) : (
                   opciones.map((opcion) => (
                     <button
