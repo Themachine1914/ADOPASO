@@ -72,7 +72,7 @@ function CompetenciaGran({ consulta }: { consulta: GranConsulta }) {
       </p>
       {consulta.clases.length === 0 ? (
         <p className="typo-meta mt-4">
-          Todavía no hay caballos. El 1.º y el 2.º aparecen aquí cuando se cierra su categoría.
+          Todavía no hay caballos. El 1.º y el 2.º aparecen aquí cuando se cierra su categoría, si tienen 49 meses cumplidos.
         </p>
       ) : (
         <div className="mt-4 space-y-3">
@@ -123,7 +123,7 @@ export function AdminGranCampeonato() {
       <PageHeader
         eyebrow="En vivo"
         title="Gran campeonato"
-        description="El 1.º y el 2.º de cada categoría entran solos. Machos y hembras van aparte. Anotar a mano sirve durante la competencia y también cuando ya pasó: en los dos casos una persona digita la votación de cada juez."
+        description="El 1.º y el 2.º entran solos si tienen 49 meses cumplidos. Machos y hembras van aparte. Anotar a mano sirve durante la competencia y también cuando ya pasó: en los dos casos una persona digita la votación de cada juez."
         action={<AyudaGuia id="competencias-en-vivo" />}
       />
 
