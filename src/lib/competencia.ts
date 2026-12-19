@@ -1045,6 +1045,23 @@ export interface ArchivoExcusa {
   ruta: string
 }
 
+/**
+ * Pre-pista o mesa: cierra la pre-pista de la categoría (los que no se marcaron quedan como
+ * «No asistió»). Con cerrar = false, solo la mesa la reabre. Devuelve cuántos quedaron sin asistir.
+ */
+export async function pistaCerrarPrepista(codigo: string, claseId: string, cerrar: boolean): Promise<number> {
+  const { data, error } = await supabase.rpc('acceso_cerrar_prepista', {
+    p_codigo: codigo,
+    p_clase: claseId,
+    p_cerrar: cerrar,
+  })
+  if (error?.code === 'PGRST202' || error?.code === '42883') {
+    throw new Error('Cerrar la pre-pista todavía no está activo en la base de datos.')
+  }
+  if (error) throw mensaje(error)
+  return Number(data ?? 0)
+}
+
 /** Pre-pista o mesa: borra una foto o un video de una excusa (del almacenamiento y de la lista). */
 export async function pistaBorrarArchivoPrepista(codigo: string, ruta: string): Promise<void> {
   const permiso = await supabase.rpc('acceso_prepista_borrar_archivo', { p_codigo: codigo, p_ruta: ruta })
@@ -1157,6 +1174,8 @@ export interface ClasePista {
   esGranCampeonato: boolean
   /** Los jueces no eligieron primero: todos bajan un puesto y nadie pasa al gran campeonato. */
   primeroDesierto: boolean
+  /** La pre-pista de esta categoría ya se cerró: la pre-pista solo mira; la mesa puede reabrirla. */
+  prepistaCerrada?: boolean
   ejemplares: EjemplarPista[]
   formatoA: Array<{ juezPuesto: number; numero: number }>
   votos: Array<{ juezPuesto: number; lugar: string; numero: number | null }>
@@ -1502,6 +1521,7 @@ export async function estadoPista(codigo: string): Promise<EstadoPista> {
       modoCaptura: modoCapturaDe(clase.modoCaptura),
       esGranCampeonato: clase.esGranCampeonato ?? false,
       primeroDesierto: clase.primeroDesierto ?? false,
+      prepistaCerrada: clase.prepistaCerrada ?? false,
       excusasVotos: clase.excusasVotos ?? [],
       finalizados: clase.finalizados ?? [],
     })),

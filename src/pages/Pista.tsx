@@ -35,6 +35,7 @@ import {
   pistaBorrarArchivoPrepista,
   pistaBuscarMontadores,
   pistaCambiarMontador,
+  pistaCerrarPrepista,
   pistaExcusarPrepista,
   etiquetaAsistencia,
   MAXIMO_ARCHIVO_EXCUSA,
@@ -493,6 +494,17 @@ function PrePista({
       </section>
     )
   }
+  if (clase.prepistaCerrada) {
+    return (
+      <section>
+        <p className="typo-lead mt-6 rounded-[12px] border border-gold/40 bg-surface px-4 py-4">
+          La pre-pista de esta categoría ya se cerró. Si llega un ejemplar tarde, avise a la mesa técnica: solo ella
+          puede reabrirla.
+        </p>
+        <ListaSoloLectura clase={clase} fecha={fecha} />
+      </section>
+    )
+  }
   const abierta = clase.fase === 'prepista' || clase.fase === 'formato_a'
   const lista = numerados(clase)
   const presentes = lista.filter((item) => item.asistio === true).length
@@ -549,6 +561,7 @@ function PrePista({
           </li>
         ))}
       </ul>
+      {abierta ? <BotonCerrarPrepista clase={clase} codigo={codigo} hacer={hacer} /> : null}
     </section>
   )
 }
@@ -701,6 +714,36 @@ function ExcusarPrepista({
         </button>
       </div>
       {nota.trim().length < 3 ? <p className="typo-caption mt-2">Escriba el motivo para poder guardar.</p> : null}
+    </div>
+  )
+}
+
+/** Cierra la pre-pista de la categoría: los que quedan sin marcar pasan a «No asistió». */
+function BotonCerrarPrepista({ clase, codigo, hacer }: { clase: ClasePista; codigo: string; hacer: Hacer }) {
+  const sinMarcar = numerados(clase).filter((item) => item.asistio == null).length
+  return (
+    <div className="mt-4 rounded-[12px] border border-border bg-surface p-4">
+      <p className="typo-meta">
+        Cuando termine de revisar a todos, cierre la pre-pista. Si llega un ejemplar tarde, ya no se podrá confirmar
+        aquí; solo la mesa técnica puede reabrirla.
+        {sinMarcar > 0 ? ` Hay ${sinMarcar} sin marcar: quedarán como «No asistió».` : ''}
+      </p>
+      <button
+        type="button"
+        className="typo-btn mt-3 rounded-[10px] bg-gold px-4 py-2 text-bg"
+        onClick={() => {
+          const aviso =
+            sinMarcar > 0
+              ? ` ${sinMarcar === 1 ? 'Uno sin marcar quedará' : `${sinMarcar} sin marcar quedarán`} como «No asistió».`
+              : ''
+          if (!window.confirm(`¿Cerrar la pre-pista de ${clase.categoria}?${aviso} Después solo la mesa técnica puede reabrirla.`)) return
+          void hacer(async () => {
+            await pistaCerrarPrepista(codigo, clase.id, true)
+          })
+        }}
+      >
+        Cerrar pre-pista
+      </button>
     </div>
   )
 }
@@ -2343,6 +2386,26 @@ function MesaAsistencia({ clase, codigo, hacer }: { clase: ClasePista; codigo: s
           </li>
         ))}
       </ul>
+      {clase.prepistaCerrada ? (
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <p className="typo-meta">Pre-pista cerrada: la pre-pista ya no puede marcar en esta categoría. Usted sí.</p>
+          <button
+            type="button"
+            className="typo-btn rounded-[10px] border border-border px-3 py-2 text-sm"
+            onClick={() => {
+              if (window.confirm(`¿Reabrir la pre-pista de ${clase.categoria}? La pre-pista podrá volver a confirmar y excusar.`)) {
+                void hacer(async () => {
+                  await pistaCerrarPrepista(codigo, clase.id, false)
+                })
+              }
+            }}
+          >
+            Reabrir pre-pista
+          </button>
+        </div>
+      ) : (
+        <BotonCerrarPrepista clase={clase} codigo={codigo} hacer={hacer} />
+      )}
     </section>
   )
 }
