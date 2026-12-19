@@ -56,6 +56,7 @@ import { leerRegistro } from '../../lib/registro'
 import { cerrarSimulacion } from '../../lib/simulacion'
 import { BotonFormularioDireccion } from './FormularioDireccion'
 import { BuscadorCompetencia } from './BuscadorCompetencia'
+import { GanadoresCompetencia } from './GanadoresCompetencia'
 import { FormularioRegistro } from './FormularioRegistro'
 import { ResultadosCompetencia } from './ResultadosCompetencia'
 import { SelectorBusqueda } from './SelectorBusqueda'
@@ -195,6 +196,12 @@ export function AdminCompetencia() {
             document.getElementById(`clase-${claseId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
           }, 50)
         }}
+      />
+
+      <GanadoresCompetencia
+        competenciaId={competencia.id}
+        version={detalle}
+        sincronizada={Boolean(competencia.sincronizadoEn)}
       />
 
       {!finalizada ? (
