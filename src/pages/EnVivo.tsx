@@ -5,6 +5,7 @@ import { formatNombre } from '../lib/format'
 import { normalize } from '../lib/normalize'
 import {
   cargarEnVivo,
+  clasesEnPista,
   celdaVoto,
   enLaFinal,
   esDeNinos,
@@ -213,9 +214,7 @@ function Encabezado({
 // ---------------------------------------------------------------------------
 
 function VistaPagina({ datos }: { datos: DatosEnVivo }) {
-  const enPista = datos.enPista
-    .map((id) => datos.clases.find((c) => c.id === id))
-    .filter((c): c is ClaseVivo => Boolean(c))
+  const enPista = clasesEnPista(datos)
   const proximas = datos.clases.filter((c) => c.fase !== 'cerrada' && !datos.enPista.includes(c.id))
 
   return (
@@ -740,9 +739,7 @@ function TarjetaResultado({ clase, estilo }: { clase: ClaseVivo; estilo: EstiloJ
 // ---------------------------------------------------------------------------
 
 function VistaPantalla({ datos }: { datos: DatosEnVivo }) {
-  const enPista = datos.enPista
-    .map((id) => datos.clases.find((c) => c.id === id))
-    .filter((c): c is ClaseVivo => Boolean(c))
+  const enPista = clasesEnPista(datos)
   const recientes = cerradasRecientes(datos).slice(0, 4)
   const estilo = datos.competencia.estiloJueces
 

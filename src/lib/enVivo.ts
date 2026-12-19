@@ -216,3 +216,18 @@ export function etiquetaLugarLibreta(c: ClaseVivo, lugar: string): string {
   if (lugar === 'GCR') return 'GCR'
   return `F${lugar}`
 }
+
+/** Cuanto más avanzada la categoría, más arriba: votación, recorrido individual, formato A y al final pre-pista. */
+const PESO_FASE: Record<FaseVivo, number> = { votacion: 0, individual: 1, formato_a: 2, prepista: 3, cerrada: 4 }
+
+/**
+ * Categorías en pista en el orden en que se muestran al público. Las que la mesa ya pasó de
+ * pre-pista suben al principio; dentro del mismo paso se respeta el orden del programa.
+ */
+export function clasesEnPista(d: EnVivo): ClaseVivo[] {
+  return d.enPista
+    .map((id, i) => ({ clase: d.clases.find((c) => c.id === id), i }))
+    .filter((x): x is { clase: ClaseVivo; i: number } => Boolean(x.clase))
+    .sort((a, b) => PESO_FASE[a.clase.fase] - PESO_FASE[b.clase.fase] || a.i - b.i)
+    .map((x) => x.clase)
+}
