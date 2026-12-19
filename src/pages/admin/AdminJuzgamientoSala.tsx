@@ -9,8 +9,7 @@ import {
   LUGARES_F2,
   LUGARES_PUESTO,
   PREMIO_GRAN,
-  SIN_VOTO,
-  sinVotoGran,
+  textoNotaComputo,
   type LugarF2,
 } from '../../lib/computo'
 import { etiquetaJuez, type EstiloJueces } from '../../lib/competencia'
@@ -541,7 +540,7 @@ function FormatoF2({
                     }
                   }}
                 />
-                <NombreNumero numero={porLugar.get(lugar)} ejemplares={ejemplares} />
+                <NombreNumero numero={porLugar.get(lugar) ?? undefined} ejemplares={ejemplares} />
               </td>
             </tr>
           ))}
@@ -628,7 +627,7 @@ function Hoja({
                 </th>
                 {fila.porJuez.map((puntos, indice) => (
                   <td key={`${fila.numero}-${indice}`} className="border border-[#1c1408] px-2 py-2">
-                    {puntos ?? (fila.total != null ? (gran ? sinVotoGran(filas.length) : SIN_VOTO) : '')}
+                    {textoNotaComputo(puntos, fila.total, gran, filas.length)}
                   </td>
                 ))}
                 <td className="border border-[#1c1408] px-2 py-2 font-semibold">{fila.total ?? ''}</td>

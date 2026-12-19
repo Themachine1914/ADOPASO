@@ -10,8 +10,7 @@ import {
   lugaresGranCampeonato,
   LUGARES_PUESTO,
   PREMIO_GRAN,
-  SIN_VOTO,
-  sinVotoGran,
+  textoNotaComputo,
 } from '../lib/computo'
 import {
   EXCUSAS,
@@ -599,12 +598,13 @@ function Juez({ clase, estado, codigo, hacer }: { clase: ClasePista; estado: Est
     const finalizado = juezFinalizo(clase, puesto, 'votacion')
     const escogidos = numerados(clase).filter((item) => item.escogido && !item.excusa)
     const porLugar = new Map(clase.votos.map((v) => [v.lugar, v.numero]))
+    const noContemplo = (lugar: string) => clase.votos.some((v) => v.lugar === lugar && v.numero == null)
     return (
       <section>
         <h2 className="typo-name text-lg">Votación final</h2>
         <p className="typo-meta mt-1">
           {clase.esGranCampeonato
-            ? 'Elija el número para cada lugar. El 0 es el primero y el 1 el segundo. Un número no puede repetirse.'
+            ? 'Elija el número para cada lugar. El 0 es el primero y el 1 el segundo. Un número no puede repetirse. Si no contempla ese lugar, pulse «No contempló».'
             : 'Elija el número para cada lugar. Un número no puede repetirse.'}
         </p>
         <div className="mt-4 space-y-4">
@@ -628,6 +628,15 @@ function Juez({ clase, estado, codigo, hacer }: { clase: ClasePista; estado: Est
                     </Boton>
                   )
                 })}
+                {clase.esGranCampeonato ? (
+                  <Boton
+                    activo={noContemplo(lugar)}
+                    disabled={finalizado}
+                    onClick={() => void hacer(() => pistaVotar(codigo, clase.id, lugar, null, false, null, !noContemplo(lugar)))}
+                  >
+                    <span className="px-1 text-sm">No contempló</span>
+                  </Boton>
+                ) : null}
               </div>
             </div>
           ))}
@@ -1420,7 +1429,8 @@ function Mesa({
         estado={estado}
         onVotar={
           clase.fase === 'votacion'
-            ? (puesto, lugar, numero) => pistaVotar(codigo, clase.id, lugar, numero, true, puesto)
+            ? (puesto, lugar, numero, noContemplo) =>
+                pistaVotar(codigo, clase.id, lugar, numero, true, puesto, noContemplo)
             : undefined
         }
         hacer={hacer}
@@ -1433,7 +1443,7 @@ function Mesa({
         <h2 className="typo-name text-lg">Hoja de cómputo</h2>
         <p className="typo-meta mt-1">
           {clase.esGranCampeonato
-            ? 'El 0 es el primer lugar y el 1 el segundo. Gana la suma más baja. Quien no fue votado cuenta un lugar peor que el último votado.'
+            ? 'El 0 es el primer lugar y el 1 el segundo. Gana la suma más baja. Si un juez marcó No contempló, ese juez no suma. Si llenó todos los lugares con números, quien no fue votado cuenta un lugar peor que el último votado.'
             : 'Suma de los lugares de cada juez. La suma más baja queda primera.'}
         </p>
         {clase.esGranCampeonato ? null : <Narrador clase={clase} estado={estado} computo={computo} />}
@@ -1689,7 +1699,7 @@ function TablaVotos({
   clase: ClasePista
   estado: EstadoPista
   impresa?: boolean
-  onVotar?: (puesto: number, lugar: string, numero: number | null) => Promise<void>
+  onVotar?: (puesto: number, lugar: string, numero: number | null, noContemplo?: boolean) => Promise<void>
   hacer?: Hacer
 }) {
   const puestos = estado.jueces.map((j) => j.puesto)
@@ -1701,7 +1711,11 @@ function TablaVotos({
     <section>
       <h2 className={impresa ? 'mt-6 text-base font-bold' : 'typo-name text-lg'}>Votación final</h2>
       {onVotar ? (
-        <p className="typo-meta mt-1">Escriba el número de cada lugar. Un número no se repite en la misma libreta.</p>
+        <p className="typo-meta mt-1">
+          {clase.esGranCampeonato
+            ? 'Escriba el número de cada lugar. Un número no se repite en la misma libreta. Si el juez no contempló ese lugar, pulse «No contempló»: no se suman puntos de ese juez.'
+            : 'Escriba el número de cada lugar. Un número no se repite en la misma libreta.'}
+        </p>
       ) : null}
       {puestos.length === 0 ? (
         <p className="typo-meta mt-2">La competencia todavía no tiene jueces con código.</p>
@@ -1725,17 +1739,34 @@ function TablaVotos({
                     {clase.esGranCampeonato ? etiquetaLugarGran(lugar as ReturnType<typeof lugaresGranCampeonato>[number]) : `${lugar}.º`}
                   </th>
                   {puestos.map((p) => {
-                    const actual = clase.votos.find((v) => v.juezPuesto === p && v.lugar === lugar)?.numero ?? null
+                    const voto = clase.votos.find((v) => v.juezPuesto === p && v.lugar === lugar)
+                    const noContemplo = voto != null && voto.numero == null
+                    const actual = voto?.numero ?? null
                     const cerrado = juezFinalizo(clase, p, 'votacion')
                     return (
                       <td key={p} className={impresa ? CELDA_IMPRESA : 'px-3 py-2 font-semibold'}>
                         {onVotar && hacer && !impresa ? (
-                          <CasillaNumero
-                            valor={actual}
-                            disabled={cerrado}
-                            etiqueta={`${lugar} de ${nombreJuez(estado, p)}`}
-                            onGuardar={(numero) => hacer(() => onVotar(p, lugar, numero))}
-                          />
+                          <>
+                            <CasillaNumero
+                              valor={actual}
+                              disabled={cerrado}
+                              etiqueta={`${lugar} de ${nombreJuez(estado, p)}`}
+                              onGuardar={(numero) => hacer(() => onVotar(p, lugar, numero))}
+                            />
+                            {clase.esGranCampeonato ? (
+                              <button
+                                type="button"
+                                disabled={cerrado}
+                                aria-pressed={noContemplo}
+                                className={`typo-caption mt-1 block underline disabled:opacity-50 ${noContemplo ? 'font-semibold text-gold' : ''}`}
+                                onClick={() => void hacer(() => onVotar(p, lugar, null, !noContemplo))}
+                              >
+                                No contempló
+                              </button>
+                            ) : null}
+                          </>
+                        ) : noContemplo ? (
+                          'No contempló'
                         ) : (
                           (actual ?? '')
                         )}
@@ -1833,7 +1864,7 @@ function TablaComputo({
               </th>
               {fila.porJuez.map((n, i) => (
                 <td key={i} className={celda}>
-                  {n ?? (fila.total != null ? (gran ? sinVotoGran(computo.length) : SIN_VOTO) : '')}
+                  {textoNotaComputo(n, fila.total, gran, computo.length)}
                 </td>
               ))}
               <td className={`${celda} font-semibold`}>{fila.total ?? ''}</td>
