@@ -55,6 +55,7 @@ import { listarJueces, type JuezCatalogo } from '../../lib/juzgamiento'
 import { leerRegistro } from '../../lib/registro'
 import { cerrarSimulacion } from '../../lib/simulacion'
 import { BotonFormularioDireccion } from './FormularioDireccion'
+import { BuscadorCompetencia } from './BuscadorCompetencia'
 import { FormularioRegistro } from './FormularioRegistro'
 import { ResultadosCompetencia } from './ResultadosCompetencia'
 import { SelectorBusqueda } from './SelectorBusqueda'
@@ -185,6 +186,17 @@ export function AdminCompetencia() {
         {error ? <p className="typo-meta mt-3 text-flag-red">{error}</p> : null}
       </div>
 
+      <BuscadorCompetencia
+        competenciaId={competencia.id}
+        version={detalle}
+        onIr={(claseId) => {
+          setBusquedaCategoria('')
+          window.setTimeout(() => {
+            document.getElementById(`clase-${claseId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          }, 50)
+        }}
+      />
+
       {!finalizada ? (
         <CuadroInscripcion
           fecha={competencia.fecha}
@@ -228,6 +240,7 @@ export function AdminCompetencia() {
               return (
               <div
                 key={clase.id}
+                id={`clase-${clase.id}`}
                 className={[
                   'overflow-hidden rounded-[12px] border',
                   capturada ? 'border-emerald-500/60' : enPista ? 'border-amber-400/80' : 'border-border',

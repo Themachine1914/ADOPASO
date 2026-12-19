@@ -325,6 +325,16 @@ export const GUIA: CategoriaGuia[] = [
         nota: 'Es el orden de la lista de la competencia, de pre-pista, de la mesa técnica, de los jueces y de los resultados. Cada categoría guarda su lugar en la columna «Orden» de «Categorías de competencia». Las competencias finalizadas conservan el orden en que se juzgaron.',
       },
       {
+        pregunta: '¿Cómo busco a un participante dentro de la competencia?',
+        pasos: [
+          'En la pantalla de la competencia, use «Buscar en esta competencia», arriba de la inscripción.',
+          'Escriba el nombre del ejemplar, su número, su registro, o el nombre del jinete, la amazona, el montador, el propietario o el criador. No importan las tildes ni las mayúsculas.',
+          'Cada resultado dice en qué categoría está, su número y su estado: en pista, pendiente, finalizada con su lugar, excusado o no asistió. Lo que coincide sale en dorado.',
+          'Pulse «Ver en la categoría» para bajar a esa categoría en la lista.',
+        ],
+        nota: 'Mientras hay algo escrito, la búsqueda se actualiza sola cada 20 segundos. El lugar solo sale cuando la categoría ya está finalizada.',
+      },
+      {
         pregunta: '¿Cómo inscribo en ratificación de fuera de concurso?',
         pasos: [
           'En «Inscribir un caballo», elija el caballo como siempre.',
