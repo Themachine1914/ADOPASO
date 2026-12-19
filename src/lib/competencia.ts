@@ -1280,8 +1280,10 @@ export interface EstadoPista {
     hayPrepista?: boolean
   }
   jueces: Array<{ puesto: number; nombre: string | null }>
-  /** Categoría que la mesa técnica tiene en pista. */
+  /** Categoría que la mesa técnica tiene en pista (la última que abrió). */
   claseActiva: string | null
+  /** Grupos en pista sin finalizar, en orden. Más de uno cuando suben dos grupos juntos. */
+  clasesEnPista: string[]
   clases: ClasePista[]
 }
 
@@ -1310,6 +1312,11 @@ export async function estadoPista(codigo: string): Promise<EstadoPista> {
       hayPrepista: estado.competencia.hayPrepista ?? true,
     },
     claseActiva: estado.claseActiva ?? null,
+    clasesEnPista: Array.isArray(estado.clasesEnPista)
+      ? estado.clasesEnPista
+      : estado.claseActiva && estado.clases.some((c) => c.id === estado.claseActiva && c.fase !== 'cerrada')
+        ? [estado.claseActiva]
+        : [],
     clases: estado.clases.map((clase) => ({
       ...clase,
       conFormatoA: clase.conFormatoA ?? true,
@@ -1523,8 +1530,17 @@ export async function pistaPrepistaActiva(codigo: string, activa: boolean): Prom
   if (error) throw mensaje(error)
 }
 
-export async function pistaElegirClase(codigo: string, claseId: string, manual = false): Promise<void> {
-  const { error } = await supabase.rpc('acceso_elegir_clase', { p_codigo: codigo, p_clase: claseId, p_manual: manual })
+/**
+ * Saca una categoría a pista. Con otroGrupo la abre junto a las que ya están en
+ * pista (cuando suben dos grupos juntos); sin él hay que finalizar la anterior.
+ */
+export async function pistaElegirClase(codigo: string, claseId: string, manual = false, otroGrupo = false): Promise<void> {
+  const { error } = await supabase.rpc('acceso_elegir_clase', {
+    p_codigo: codigo,
+    p_clase: claseId,
+    p_manual: manual,
+    ...(otroGrupo ? { p_otro_grupo: true } : {}),
+  })
   if (error) throw mensaje(error)
 }
 

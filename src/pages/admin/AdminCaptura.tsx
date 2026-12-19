@@ -139,7 +139,7 @@ export function AdminCaptura() {
     )
   }
 
-  const enPista = estado.claseActiva === clase.id
+  const enPista = estado.claseActiva === clase.id || estado.clasesEnPista.includes(clase.id)
   const estilo: EstiloJueces = estado.competencia.etiquetaJueces === 'letra' ? 'letra' : 'numero'
   const base: PasoBase = { clase, estado, estilo, mesa, codigos: codigosJuez, hacer }
   const otra = estado.clases.find(
@@ -162,7 +162,7 @@ export function AdminCaptura() {
         <div className="mt-4">
           <PasosFlujo clase={clase} />
         </div>
-        <p className="typo-meta mt-2">{siguienteAccion({ ...clase, enPista: estado.claseActiva === clase.id })}</p>
+        <p className="typo-meta mt-2">{siguienteAccion({ ...clase, enPista })}</p>
         {error ? <p className="typo-meta mt-3 text-flag-red">{error}</p> : null}
       </div>
 

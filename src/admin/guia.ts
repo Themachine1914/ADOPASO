@@ -411,12 +411,13 @@ export const GUIA: CategoriaGuia[] = [
           'Votación final: eligen el número para el 1.º, 2.º, 3.º, 4.º y 5.º lugar. Un número no se puede repetir. Al terminar pulsan «Finalizar votación».',
           'Excusar: en «Excusar un ejemplar» cada juez elige el motivo (acto de indocilidad, fuera de la modalidad, lo pidió el exhibidor o situación sanitaria). Queda excusado cuando lo vota la mayoría: 2 de 3 o 3 de 5.',
         ],
-        nota: 'Los jueces solo ven números, nunca nombres ni propietarios, y cada uno ve solo su propia libreta. Solo pueden votar cuando la mesa técnica abre ese paso.',
+        nota: 'Los jueces solo ven números, nunca nombres ni propietarios, y cada uno ve solo su propia libreta. Solo pueden votar cuando la mesa técnica abre ese paso. Si la mesa abre dos grupos a la vez, arriba aparecen los dos: el juez y la pre-pista tocan el grupo que están mirando, y lo que marcan queda en ese grupo.',
       },
       {
         pregunta: '¿Qué hace la mesa técnica?',
         pasos: [
           'Elige la categoría que sale a pista con «Sacar a pista». Nadie la puede cambiar hasta que la mesa la finalice.',
+          'Si suben dos grupos juntos, pulse «+ Abrir otro grupo en pista» y elija el segundo. Pueden estar hasta 3 grupos a la vez. Arriba aparecen los grupos: toque el que está trabajando para cambiar de uno a otro. Cada grupo guarda sus votos, sus números y su asistencia aparte, y cada uno se finaliza por separado.',
           'Arriba ve los pasos y en cuál va. El texto debajo dice qué falta para avanzar.',
           'Cambia números, confirma asistencia o marca «No asistió». Si enciende el interruptor «Pre-pista», la pre-pista también lo puede hacer desde su pantalla.',
           'Cambia el paso de la categoría en orden: Pre-pista → Formato A → Recorrido individual → Votación final → Cerrada. Si elige un paso que todavía no se puede abrir, la pantalla dice qué falta.',
