@@ -22,6 +22,7 @@ import {
   etiquetaFase,
   faltantesParaFase,
   FASES,
+  sinEjemplaresEnCompetencia,
   juezFinalizo,
   limpiarCodigo,
   MAXIMO_FORMATO_A,
@@ -1201,7 +1202,13 @@ function Mesa({
                           setBloqueo(null)
                           return
                         }
-                        if (fase.value === 'cerrada' && !window.confirm(`¿Finalizar ${clase.categoria}?`)) return
+                        if (fase.value === 'cerrada') {
+                          const desierta = !clase.esGranCampeonato && sinEjemplaresEnCompetencia(clase.ejemplares)
+                          const texto = desierta
+                            ? `¿Cerrar ${clase.categoria} como desierta? No queda ningún caballo en competencia y no pasa al gran campeonato.`
+                            : `¿Finalizar ${clase.categoria}?`
+                          if (!window.confirm(texto)) return
+                        }
                         if (abrir(fase.value)) void hacer(() => pistaFase(codigo, clase.id, fase.value, digita))
                       }}
                       className={[
@@ -1238,7 +1245,11 @@ function Mesa({
               type="button"
               className="typo-btn rounded-[10px] bg-gold px-4 py-2.5 text-bg"
               onClick={() => {
-                if (!window.confirm(`¿Finalizar ${clase.categoria}? Después podrá sacar la siguiente a pista.`)) return
+                const desierta = !clase.esGranCampeonato && sinEjemplaresEnCompetencia(clase.ejemplares)
+                const texto = desierta
+                  ? `¿Cerrar ${clase.categoria} como desierta? No queda ningún caballo en competencia y no pasa al gran campeonato.`
+                  : `¿Finalizar ${clase.categoria}? Después podrá sacar la siguiente a pista.`
+                if (!window.confirm(texto)) return
                 if (abrir('cerrada')) void hacer(() => pistaFase(codigo, clase.id, 'cerrada', digita))
               }}
             >

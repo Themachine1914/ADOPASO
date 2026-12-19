@@ -5,10 +5,12 @@ import { hojaDeComputo, LUGARES_PUESTO } from '../../lib/computo'
 import {
   EXCUSAS,
   cargarCompetencia,
+  claseDesierta,
   estadoPista,
   etiquetaExcusa,
   etiquetaJuez,
   faltantesParaFase,
+  sinEjemplaresEnCompetencia,
   juezFinalizo,
   pistaAbrirResultados,
   pistaExcusarResultado,
@@ -145,7 +147,11 @@ export function AdminResultados() {
               setFaltan(pendientes)
               return
             }
-            if (!window.confirm(`¿Cerrar ${clase.categoria}? Si el grupo clasifica, el 1.º y el 2.º pasan al gran campeonato.`)) return
+            const desierta = sinEjemplaresEnCompetencia(clase.ejemplares)
+            const texto = desierta
+              ? `¿Cerrar ${clase.categoria} como desierta? No queda ningún caballo en competencia y no pasa al gran campeonato.`
+              : `¿Cerrar ${clase.categoria}? Si el grupo clasifica, el 1.º y el 2.º pasan al gran campeonato.`
+            if (!window.confirm(texto)) return
             void hacer(() => pistaFase(mesa, clase.id, 'cerrada', true))
           }}
         />
@@ -233,6 +239,7 @@ function Votacion({
   const puestos = estado.jueces.map((juez) => juez.puesto)
   const inscritos = clase.ejemplares.filter((item) => item.numero != null && item.asistio !== false)
   const enVoto = inscritos.filter((item) => !item.excusa)
+  const desierta = sinEjemplaresEnCompetencia(clase.ejemplares)
   const lugares = LUGARES_PUESTO.slice(0, Math.min(LUGARES_PUESTO.length, enVoto.length))
   const computo = hojaDeComputo(
     enVoto.map((item) => ({ numero: item.numero!, nombre: item.nombre ?? '', escogido: true })),
@@ -279,6 +286,13 @@ function Votacion({
         </ul>
       </section>
 
+      {desierta ? (
+        <p className="typo-meta">
+          No queda ningún caballo en competencia. Puede cerrar la categoría: queda desierta y no pasa al gran campeonato.
+        </p>
+      ) : null}
+
+      {desierta ? null : (
       <section>
         <h2 className="typo-name text-lg">Votación de cada juez</h2>
         <p className="typo-meta mt-1">Anote el número de cada lugar. Un número no se repite en la misma libreta.</p>
@@ -360,6 +374,7 @@ function Votacion({
           })}
         </div>
       </section>
+      )}
 
       {computo.some((fila) => fila.puesto != null) ? (
         <section>
@@ -388,7 +403,7 @@ function Votacion({
       ) : null}
 
       <button type="button" className="typo-btn rounded-[10px] bg-gold px-4 py-2.5 text-bg" onClick={onCerrar}>
-        Cerrar categoría
+        {desierta ? 'Cerrar como desierta' : 'Cerrar categoría'}
       </button>
     </div>
   )
@@ -413,10 +428,15 @@ function Cierre({
     clase.votos.map((voto) => ({ juezPuesto: voto.juezPuesto, lugar: voto.lugar, ejemplarNumero: voto.numero })),
   ).sort((a, b) => (a.puesto ?? 99) - (b.puesto ?? 99) || a.numero - b.numero)
   const excusados = clase.ejemplares.filter((item) => item.excusa)
+  const desierta = claseDesierta(clase)
 
   return (
     <section className="space-y-4">
-      <p className="typo-meta">Categoría cerrada. El 1.º y el 2.º ya están en el gran campeonato, si su grupo clasifica.</p>
+      <p className="typo-meta">
+        {desierta
+          ? 'Categoría desierta. No hay puestos y no pasa al gran campeonato.'
+          : 'Categoría cerrada. El 1.º y el 2.º ya están en el gran campeonato, si su grupo clasifica.'}
+      </p>
       <ul className="space-y-1">
         {computo.map((fila) => (
           <li key={fila.numero} className="typo-meta">

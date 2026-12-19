@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import {
   deshacerSincronizacion,
   esClaseEquitacion,
+  claseDesierta,
   esClaseFueraDeConcurso,
   etiquetaFase,
   resultadosCompetencia,
@@ -58,7 +59,14 @@ export function ResultadosCompetencia({
   if (categorias.length === 0) return null
 
   const abiertas = categorias.filter((c) => c.fase !== 'cerrada')
-  const sinGanador = categorias.filter((c) => c.fase === 'cerrada' && !c.filas.some((f) => f.puesto === 1))
+  const desiertaDe = (c: Categoria) =>
+    claseDesierta({
+      fase: c.fase,
+      ejemplares: c.filas.map((f) => ({ numero: f.numero, asistio: f.asistio, excusa: f.excusa })),
+    })
+  const sinGanador = categorias.filter(
+    (c) => c.fase === 'cerrada' && !desiertaDe(c) && !c.filas.some((f) => f.puesto === 1),
+  )
   const premiados = filas.filter((f) => f.puntos > 0)
   const sinMontador = premiados.filter((f) => !f.montador)
   const participantes = filas.filter((f) => f.asistio !== false).length
@@ -157,14 +165,15 @@ export function ResultadosCompetencia({
       <div className="mt-4 space-y-4">
         {categorias.map((c) => {
           const conPuesto = c.filas.filter((f) => f.puesto != null).sort((a, b) => a.puesto! - b.puesto!)
+          const desierta = desiertaDe(c)
           return (
             <div key={c.claseId} className="overflow-hidden rounded-[12px] border border-border">
               <div className="flex flex-wrap items-center justify-between gap-2 bg-surface px-4 py-3">
                 <p className="typo-name text-base">{c.categoria}</p>
-                <span className="typo-caption text-gold">{etiquetaFase(c.fase)}</span>
+                <span className="typo-caption text-gold">{desierta ? 'Desierta' : etiquetaFase(c.fase)}</span>
               </div>
               {conPuesto.length === 0 ? (
-                <p className="typo-meta px-4 py-3">Sin puestos todavía.</p>
+                <p className="typo-meta px-4 py-3">{desierta ? 'Categoría desierta. No hay puestos.' : 'Sin puestos todavía.'}</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[40rem] text-left text-sm">
