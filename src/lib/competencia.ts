@@ -1318,6 +1318,66 @@ export async function pistaFinalizarVotacion(codigo: string, claseId: string, ma
   if (error) throw mensaje(error)
 }
 
+/** La mesa técnica digita lo que un juez votó a mano. Usa las mismas reglas que el voto del juez. */
+export interface AccionesJuez {
+  formatoA: (claseId: string, numero: number, marcado: boolean) => Promise<void>
+  votar: (claseId: string, lugar: string, numero: number | null) => Promise<void>
+  excusaVoto: (claseId: string, numero: number, motivo: Excusa | null) => Promise<void>
+  finalizar: (claseId: string) => Promise<void>
+}
+
+export function accionesDelJuez(codigo: string): AccionesJuez {
+  return {
+    formatoA: (claseId, numero, marcado) => pistaFormatoA(codigo, claseId, numero, marcado),
+    votar: (claseId, lugar, numero) => pistaVotar(codigo, claseId, lugar, numero),
+    excusaVoto: (claseId, numero, motivo) => pistaExcusaVoto(codigo, claseId, numero, motivo),
+    finalizar: (claseId) => pistaFinalizarVotacion(codigo, claseId),
+  }
+}
+
+export function accionesMesaPorJuez(codigo: string, juez: number): AccionesJuez {
+  return {
+    formatoA: async (claseId, numero, marcado) => {
+      const { error } = await supabase.rpc('acceso_mesa_formato_a', {
+        p_codigo: codigo,
+        p_clase: claseId,
+        p_juez: juez,
+        p_numero: numero,
+        p_marcado: marcado,
+      })
+      if (error) throw mensaje(error)
+    },
+    votar: async (claseId, lugar, numero) => {
+      const { error } = await supabase.rpc('acceso_mesa_votar', {
+        p_codigo: codigo,
+        p_clase: claseId,
+        p_juez: juez,
+        p_lugar: lugar,
+        p_numero: numero,
+      })
+      if (error) throw mensaje(error)
+    },
+    excusaVoto: async (claseId, numero, motivo) => {
+      const { error } = await supabase.rpc('acceso_mesa_excusa_voto', {
+        p_codigo: codigo,
+        p_clase: claseId,
+        p_juez: juez,
+        p_numero: numero,
+        p_motivo: motivo ?? '',
+      })
+      if (error) throw mensaje(error)
+    },
+    finalizar: async (claseId) => {
+      const { error } = await supabase.rpc('acceso_mesa_finalizar_votacion', {
+        p_codigo: codigo,
+        p_clase: claseId,
+        p_juez: juez,
+      })
+      if (error) throw mensaje(error)
+    },
+  }
+}
+
 export async function pistaReabrirVotacion(
   codigo: string,
   claseId: string,

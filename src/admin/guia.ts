@@ -420,6 +420,7 @@ export const GUIA: CategoriaGuia[] = [
           'Ve qué jueces ya finalizaron. Si un juez se equivocó, pulse «Reabrir» para devolverle su votación.',
           'En el formato A ve cuántos jueces marcaron cada número. Con «Pasar a todos los que marcó algún juez» pasan los marcados (según el reglamento basta con un juez); también puede marcar «Pasa» uno por uno. La lista aparece en grande para que el narrador la anuncie.',
           'Ve los votos de excusa de cada juez. El excusado sale del recorrido y se borran sus votos.',
+          'Si un juez califica en papel, pulse «Votar a mano» junto a ese juez y digite su formato A, sus excusas y su votación final, y luego «Finalizar votación». Cuenta igual que si votara en su celular. Los demás jueces pueden seguir votando en el celular.',
           'Al terminar la votación final pulse «Finalizar categoría», luego «Imprimir acta (PDF)» para que firmen los jueces y la mesa técnica, y saque la siguiente categoría a pista.',
           'Ve las libretas de todos los jueces y la hoja de cómputo con el puesto de cada ejemplar. Gana la suma más baja.',
         ],

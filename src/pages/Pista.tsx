@@ -32,19 +32,18 @@ import {
   pistaAsistencia,
   pistaElegirClase,
   pistaEscoger,
-  pistaExcusaVoto,
   pistaFase,
-  pistaFinalizarVotacion,
-  pistaFormatoA,
   pistaLlevaFormatoA,
   pistaReabrirVotacion,
-  pistaVotar,
   type ClasePista,
   type EjemplarPista,
   type EstadoPista,
   type EstiloJueces,
   type Excusa,
   type Fase,
+  accionesDelJuez,
+  accionesMesaPorJuez,
+  type AccionesJuez,
 } from '../lib/competencia'
 import { formatFechaEmision, formatNombre } from '../lib/format'
 
@@ -258,7 +257,9 @@ function Sala({ codigo, onSalir }: { codigo: string; onSalir: () => void }) {
                     ) : (
                       <>
                         {estado.rol === 'prepista' ? <PrePista clase={enCurso} codigo={codigo} hacer={hacer} /> : null}
-                        {estado.rol === 'juez' ? <Juez clase={enCurso} estado={estado} codigo={codigo} hacer={hacer} /> : null}
+                        {estado.rol === 'juez' ? (
+                          <Juez clase={enCurso} estado={estado} acciones={accionesDelJuez(codigo)} hacer={hacer} />
+                        ) : null}
                       </>
                     )}
                   </div>
@@ -298,6 +299,16 @@ function computoDe(clase: ClasePista, puestos: number[]) {
   return (clase.esGranCampeonato ? hojaGranCampeonato : hojaDeComputo)(ejemplares, puestos, votos).sort(
     (a, b) => (a.puesto ?? 99) - (b.puesto ?? 99) || a.numero - b.numero,
   )
+}
+
+/** Lo que ve un juez de su propia libreta: solo sus marcas, votos y excusas. */
+function libretaDe(clase: ClasePista, puesto: number): ClasePista {
+  return {
+    ...clase,
+    formatoA: clase.formatoA.filter((m) => m.juezPuesto === puesto),
+    votos: clase.votos.filter((v) => v.juezPuesto === puesto),
+    excusasVotos: clase.excusasVotos.filter((v) => v.juezPuesto === puesto),
+  }
 }
 
 function numerados(clase: ClasePista): EjemplarPista[] {
@@ -416,21 +427,25 @@ function PrePista({ clase, codigo, hacer }: { clase: ClasePista; codigo: string;
 
 function FinalizarVotacion({
   clase,
-  codigo,
+  acciones,
   hacer,
   finalizado,
   titulo,
+  porMesa,
 }: {
   clase: ClasePista
-  codigo: string
+  acciones: AccionesJuez
   hacer: Hacer
   finalizado: boolean
   titulo: string
+  porMesa: boolean
 }) {
   if (finalizado) {
     return (
       <p className="typo-meta mt-6 rounded-[12px] border border-gold/60 bg-surface px-4 py-3 text-gold">
-        {titulo} finalizado. Ya llegó a la mesa técnica. Si necesita corregir, pídale a la mesa que se lo reabra.
+        {porMesa
+          ? `${titulo} de este juez finalizado. Si hay que corregir, pulse «Reabrir» en la lista de jueces.`
+          : `${titulo} finalizado. Ya llegó a la mesa técnica. Si necesita corregir, pídale a la mesa que se lo reabra.`}
       </p>
     )
   }
@@ -440,7 +455,7 @@ function FinalizarVotacion({
       className="typo-btn mt-6 w-full rounded-[10px] bg-gold px-4 py-3 text-bg"
       onClick={() => {
         if (window.confirm(`¿Finalizar ${titulo.toLowerCase()}? Después no podrá cambiarlo.`)) {
-          void hacer(() => pistaFinalizarVotacion(codigo, clase.id))
+          void hacer(() => acciones.finalizar(clase.id))
         }
       }}
     >
@@ -453,13 +468,13 @@ function FinalizarVotacion({
 function ExcusasJuez({
   clase,
   estado,
-  codigo,
+  acciones,
   hacer,
   bloqueado,
 }: {
   clase: ClasePista
   estado: EstadoPista
-  codigo: string
+  acciones: AccionesJuez
   hacer: Hacer
   bloqueado: boolean
 }) {
@@ -485,7 +500,7 @@ function ExcusasJuez({
               disabled={bloqueado}
               onChange={(e) => {
                 const motivo = (e.target.value || null) as Excusa | null
-                void hacer(() => pistaExcusaVoto(codigo, clase.id, item.numero!, motivo))
+                void hacer(() => acciones.excusaVoto(clase.id, item.numero!, motivo))
               }}
               className="rounded-[8px] border border-border bg-bg px-2 py-2 text-ink"
             >
@@ -503,7 +518,19 @@ function ExcusasJuez({
   )
 }
 
-function Juez({ clase, estado, codigo, hacer }: { clase: ClasePista; estado: EstadoPista; codigo: string; hacer: Hacer }) {
+function Juez({
+  clase,
+  estado,
+  acciones,
+  hacer,
+  porMesa = false,
+}: {
+  clase: ClasePista
+  estado: EstadoPista
+  acciones: AccionesJuez
+  hacer: Hacer
+  porMesa?: boolean
+}) {
   const puesto = estado.juezPuesto ?? 0
   if (clase.modoCaptura === 'manual') return <AvisoCapturaManual />
 
@@ -527,7 +554,7 @@ function Juez({ clase, estado, codigo, hacer }: { clase: ClasePista; estado: Est
                 type="button"
                 aria-pressed={activo}
                 disabled={finalizado || (lleno && !activo)}
-                onClick={() => void hacer(() => pistaFormatoA(codigo, clase.id, item.numero!, !activo))}
+                onClick={() => void hacer(() => acciones.formatoA(clase.id, item.numero!, !activo))}
                 className={[
                   'aspect-square rounded-[12px] border-2 font-display text-3xl font-semibold disabled:opacity-40',
                   activo ? 'border-gold bg-gold text-bg disabled:opacity-100' : 'border-border bg-surface text-ink',
@@ -542,8 +569,8 @@ function Juez({ clase, estado, codigo, hacer }: { clase: ClasePista; estado: Est
           Marcados {marcados.size} de {MAXIMO_FORMATO_A}: {[...marcados].sort((a, b) => a - b).join(', ') || 'ninguno'}.
           {lleno && !finalizado ? ' Llegó al máximo; desmarque uno para cambiarlo.' : ''}
         </p>
-        <ExcusasJuez clase={clase} estado={estado} codigo={codigo} hacer={hacer} bloqueado={finalizado} />
-        <FinalizarVotacion clase={clase} codigo={codigo} hacer={hacer} finalizado={finalizado} titulo="Formato A" />
+        <ExcusasJuez clase={clase} estado={estado} acciones={acciones} hacer={hacer} bloqueado={finalizado} />
+        <FinalizarVotacion clase={clase} acciones={acciones} hacer={hacer} finalizado={finalizado} titulo="Formato A" porMesa={porMesa} />
       </section>
     )
   }
@@ -556,7 +583,7 @@ function Juez({ clase, estado, codigo, hacer }: { clase: ClasePista; estado: Est
           Pasan: {numerados(clase).filter((item) => item.escogido && !item.excusa).map((item) => item.numero).join(' · ') || '—'}.
           La votación final se abre cuando la mesa técnica lo indique.
         </p>
-        <ExcusasJuez clase={clase} estado={estado} codigo={codigo} hacer={hacer} bloqueado={false} />
+        <ExcusasJuez clase={clase} estado={estado} acciones={acciones} hacer={hacer} bloqueado={false} />
       </section>
     )
   }
@@ -587,7 +614,7 @@ function Juez({ clase, estado, codigo, hacer }: { clase: ClasePista; estado: Est
                       key={item.numero}
                       activo={activo}
                       disabled={finalizado}
-                      onClick={() => void hacer(() => pistaVotar(codigo, clase.id, lugar, activo ? null : item.numero))}
+                      onClick={() => void hacer(() => acciones.votar(clase.id, lugar, activo ? null : item.numero))}
                     >
                       <span className="px-1 font-display text-xl">{item.numero}</span>
                     </Boton>
@@ -597,8 +624,8 @@ function Juez({ clase, estado, codigo, hacer }: { clase: ClasePista; estado: Est
             </div>
           ))}
         </div>
-        <ExcusasJuez clase={clase} estado={estado} codigo={codigo} hacer={hacer} bloqueado={finalizado} />
-        <FinalizarVotacion clase={clase} codigo={codigo} hacer={hacer} finalizado={finalizado} titulo="Votación final" />
+        <ExcusasJuez clase={clase} estado={estado} acciones={acciones} hacer={hacer} bloqueado={finalizado} />
+        <FinalizarVotacion clase={clase} acciones={acciones} hacer={hacer} finalizado={finalizado} titulo="Votación final" porMesa={porMesa} />
       </section>
     )
   }
@@ -1063,6 +1090,13 @@ function Mesa({
   })
   const [verTodos, setVerTodos] = useState(false)
   useEffect(() => setVerTodos(false), [clase.id])
+  // Juez cuyos votos de papel digita la mesa (votación a mano).
+  const [aMano, setAMano] = useState<number | null>(null)
+  useEffect(() => setAMano(null), [clase.id])
+  const votaAMano =
+    (clase.fase === 'formato_a' || clase.fase === 'individual' || clase.fase === 'votacion') &&
+    clase.modoCaptura !== 'manual' &&
+    clase.modoCaptura !== 'resultados'
   // Cuando todos los jueces terminaron el Formato A (o ya pasó), la mesa ve solo a los elegidos.
   const formatoAListo =
     clase.fase === 'formato_a' && puestos.length > 0 && puestos.every((p) => juezFinalizo(clase, p, 'formato_a'))
@@ -1246,23 +1280,59 @@ function Mesa({
                       Formato A: {fa ? 'finalizado ✓' : 'pendiente'} · Votación final: {vf ? 'finalizada ✓' : 'pendiente'}
                     </p>
                   </div>
-                  {reabrible ? (
-                    <button
-                      type="button"
-                      className="typo-meta underline"
-                      onClick={() => {
-                        if (window.confirm(`¿Devolverle la votación al juez ${etiquetaJuez(puesto, estiloDe(estado))} para que la corrija?`)) {
-                          void hacer(() => pistaReabrirVotacion(codigo, clase.id, puesto))
-                        }
-                      }}
-                    >
-                      Reabrir
-                    </button>
-                  ) : null}
+                  <div className="flex flex-wrap items-center gap-3">
+                    {votaAMano ? (
+                      <Boton activo={aMano === puesto} onClick={() => setAMano(aMano === puesto ? null : puesto)}>
+                        {aMano === puesto ? 'Cerrar votos a mano' : 'Votar a mano'}
+                      </Boton>
+                    ) : null}
+                    {reabrible ? (
+                      <button
+                        type="button"
+                        className="typo-meta underline"
+                        onClick={() => {
+                          if (window.confirm(`¿Devolverle la votación al juez ${etiquetaJuez(puesto, estiloDe(estado))} para que la corrija?`)) {
+                            void hacer(() => pistaReabrirVotacion(codigo, clase.id, puesto))
+                          }
+                        }}
+                      >
+                        Reabrir
+                      </button>
+                    ) : null}
+                  </div>
                 </li>
               )
             })}
           </ul>
+          {votaAMano ? (
+            <p className="typo-meta mt-2">
+              Si un juez califica en papel, pulse «Votar a mano» y digite aquí lo que anotó. Cuenta igual que si votara en
+              su celular.
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+
+      {votaAMano && aMano != null && puestos.includes(aMano) ? (
+        <section className="rounded-[12px] border-2 border-gold bg-bg p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="typo-label">Votos a mano · {nombreJuez(estado, aMano)}</p>
+            <button type="button" className="typo-meta underline" onClick={() => setAMano(null)}>
+              Cerrar
+            </button>
+          </div>
+          <p className="typo-meta mt-1">
+            Digite lo que el juez anotó en papel. Que el juez no vote también en su celular en esta categoría.
+          </p>
+          <div className="mt-4">
+            <Juez
+              clase={libretaDe(clase, aMano)}
+              estado={{ ...estado, juezPuesto: aMano }}
+              acciones={accionesMesaPorJuez(codigo, aMano)}
+              hacer={hacer}
+              porMesa
+            />
+          </div>
         </section>
       ) : null}
 
