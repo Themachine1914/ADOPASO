@@ -553,12 +553,13 @@ export function categoriasDelCaballo(
 
 export async function buscarCaballos(busqueda: string): Promise<CaballoInscribible[]> {
   // Comas, paréntesis y comodines romperían el filtro «or» de PostgREST.
+  // Las vocales van como comodín en el nombre para que las tildes no impidan encontrarlo.
   const limpio = busqueda.trim().replace(/[%_\\,()*"]/g, '')
   if (limpio.length < 2) return []
   const { data, error } = await supabase
     .from('caballos')
     .select(COLUMNAS_CABALLO)
-    .or(`nombre.ilike.%${limpio}%,codigo.ilike.${limpio}%`)
+    .or(`nombre.ilike.%${limpio.replace(/[aeiouáéíóúàèìòùäëïöü]/gi, '_')}%,codigo.ilike.${limpio}%`)
     .eq('ficha_incompleta', false)
     .is('fecha_muerte', null)
     .order('nombre')

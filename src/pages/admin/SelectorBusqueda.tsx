@@ -202,7 +202,11 @@ export function SelectorBusqueda({
                 ) : fallo ? (
                   <p className="typo-caption px-3 py-2">No se pudo buscar. Intente de nuevo.</p>
                 ) : opciones.length === 0 ? (
-                  <p className="typo-caption px-3 py-2">Ningún registro coincide.</p>
+                  <p className="typo-caption px-3 py-2">
+                    {onCrearSoloNombre && texto.trim()
+                      ? 'No está registrado. Agréguelo abajo con «+ Agregar solo con nombre».'
+                      : 'Ningún registro coincide.'}
+                  </p>
                 ) : (
                   opciones.map((opcion) => (
                     <button
