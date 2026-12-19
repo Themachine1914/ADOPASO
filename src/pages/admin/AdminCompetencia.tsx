@@ -29,6 +29,8 @@ import {
   etiquetaFase,
   faseDeCategoria,
   finalizarCompetencia,
+  cerrarParaRevision,
+  reabrirCompetencia,
   inscribir,
   listarCatalogoCategorias,
   listarCatalogoEquitacion,
@@ -138,6 +140,13 @@ export function AdminCompetencia() {
     (clase.fase === 'inscripcion' || (clase.fase === 'prepista' && clase.inscritos.some((item) => item.numero == null)))
   const abiertas = regulares.filter(porCerrar).length
   const finalizada = competencia.estado === 'finalizada'
+  const enRevision = competencia.enRevision && !finalizada
+  // Lo que todavía impide sincronizar: categorías sin cerrar. Un gran campeonato sin abrir no lo impide,
+  // pero si ya tiene clasificados, al sincronizar queda fuera del ranking.
+  const sinCerrar = regulares.filter((clase) => clase.fase !== 'cerrada')
+  const camposSinJuzgar = clases.filter(
+    (clase) => clase.esGranCampeonato && clase.fase !== 'cerrada' && (clase.fase !== 'inscripcion' || clase.inscritos.length > 0),
+  )
 
   return (
     <div className="space-y-10">
@@ -185,6 +194,17 @@ export function AdminCompetencia() {
           </div>
         ) : null}
         {error ? <p className="typo-meta mt-3 text-flag-red">{error}</p> : null}
+        {enRevision ? (
+          <AvisoRevision
+            sinCerrar={sinCerrar.map((c) => c.categoria)}
+            campeonatos={camposSinJuzgar.map((c) => c.categoria)}
+            onReabrir={() => {
+              const texto =
+                '¿Volver a abrir la competencia? Los códigos de jueces y pre-pista vuelven a entrar en sus tablets.'
+              if (window.confirm(texto)) void hacer(() => reabrirCompetencia(competencia.id))
+            }}
+          />
+        ) : null}
       </div>
 
       <BuscadorCompetencia
@@ -204,7 +224,7 @@ export function AdminCompetencia() {
         sincronizada={Boolean(competencia.sincronizadoEn)}
       />
 
-      {!finalizada ? (
+      {!finalizada && !enRevision ? (
         <CuadroInscripcion
           fecha={competencia.fecha}
           catalogo={catalogo}
@@ -536,12 +556,32 @@ export function AdminCompetencia() {
       />
 
       <section className="flex flex-wrap gap-3 border-t border-border pt-6">
+        {!finalizada && !enRevision && !competencia.simulacion ? (
+          <button
+            type="button"
+            className="typo-btn rounded-[10px] bg-gold px-4 py-2.5 text-bg"
+            onClick={() => {
+              const faltan = sinCerrar.length
+              const texto =
+                '¿Cerrar la jornada y dejar la competencia en revisión? Se saca todo de pista y los códigos de jueces y ' +
+                'pre-pista dejan de entrar en sus tablets. La mesa técnica y usted pueden seguir corrigiendo, y el ranking ' +
+                'se sincroniza después, cuando todo esté revisado.' +
+                (faltan > 0 ? ` Quedan ${faltan} categorías sin finalizar.` : '')
+              if (window.confirm(texto)) void hacer(() => cerrarParaRevision(competencia.id))
+            }}
+          >
+            Cerrar jornada y dejar en revisión
+          </button>
+        ) : null}
         {!finalizada ? (
           <button
             type="button"
             className="typo-btn rounded-[10px] border border-border px-4 py-2.5"
             onClick={() => {
-              if (window.confirm('¿Finalizar la competencia? Los códigos de acceso dejarán de funcionar.')) {
+              const texto =
+                '¿Finalizar la competencia? Todos los códigos dejan de funcionar, también el de la mesa técnica, y ya no se ' +
+                'podrá digitar ni corregir. Si todavía hay algo que revisar, use «Cerrar jornada y dejar en revisión».'
+              if (window.confirm(texto)) {
                 void hacer(() => finalizarCompetencia(competencia.id))
               }
             }}
@@ -566,6 +606,49 @@ export function AdminCompetencia() {
           </button>
         ) : null}
       </section>
+    </div>
+  )
+}
+
+function AvisoRevision({
+  sinCerrar,
+  campeonatos,
+  onReabrir,
+}: {
+  sinCerrar: string[]
+  campeonatos: string[]
+  onReabrir: () => void
+}) {
+  return (
+    <div className="mt-4 rounded-[12px] border-2 border-amber-400/70 bg-amber-400/10 px-4 py-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="typo-name text-base">Jornada cerrada · en revisión</p>
+          <p className="typo-meta mt-1">
+            No hay nada en pista y los códigos de jueces y pre-pista ya no entran en sus tablets. Usted puede corregir con
+            «Digitar resultados» o «Digitar de respaldo», y la mesa técnica con su código. Cuando todo esté revisado,
+            sincronice en «Resultados».
+          </p>
+        </div>
+        <button type="button" className="typo-btn rounded-[10px] border border-border px-4 py-2" onClick={onReabrir}>
+          Volver a abrir
+        </button>
+      </div>
+      {sinCerrar.length > 0 ? (
+        <p className="typo-meta mt-2 text-amber-300">
+          Faltan {sinCerrar.length === 1 ? '1 categoría' : `${sinCerrar.length} categorías`} por finalizar antes de
+          sincronizar: {sinCerrar.map((c) => formatNombre(c)).join(' · ')}. Una que no se juzgó se puede cerrar como desierta
+          o eliminar.
+        </p>
+      ) : (
+        <p className="typo-meta mt-2 text-emerald-300">Todas las categorías están finalizadas.</p>
+      )}
+      {campeonatos.length > 0 ? (
+        <p className="typo-meta mt-1 text-amber-300">
+          {campeonatos.length === 1 ? 'Un campeonato tiene' : `${campeonatos.length} campeonatos tienen`} clasificados sin
+          finalizar: {campeonatos.map((c) => formatNombre(c)).join(' · ')}. Si se sincroniza así, no entran al ranking.
+        </p>
+      ) : null}
     </div>
   )
 }

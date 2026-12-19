@@ -70,6 +70,8 @@ export interface Competencia {
   estado: 'inscripcion' | 'en_curso' | 'finalizada'
   simulacion: boolean
   sincronizadoEn: string | null
+  /** Jornada cerrada: jueces y pre-pista ya no entran; el administrador corrige antes de sincronizar. */
+  enRevision: boolean
   etiquetaJueces: EstiloJueces
   /** Categoría que la mesa técnica tiene en pista. Null si no hay ninguna. */
   claseActiva: string | null
@@ -161,6 +163,7 @@ function mapCompetencia(row: Record<string, unknown>): Competencia {
     estado: String(row.estado) as Competencia['estado'],
     simulacion: Boolean(row.simulacion),
     sincronizadoEn: typeof row.sincronizado_en === 'string' ? row.sincronizado_en : null,
+    enRevision: Boolean(row.en_revision),
     etiquetaJueces: row.etiqueta_jueces === 'letra' ? 'letra' : 'numero',
     claseActiva: typeof row.clase_activa === 'string' ? row.clase_activa : null,
   }
@@ -266,7 +269,7 @@ export async function listarConsultaGran(): Promise<GranConsulta[]> {
 export async function listarCompetencias(): Promise<Competencia[]> {
   const { data, error } = await supabase
     .from('competencias')
-    .select('id, programa_codigo, nombre, fecha, lugar, estado, simulacion, sincronizado_en, etiqueta_jueces, clase_activa')
+    .select('*')
     .order('fecha', { ascending: false })
   if (error) throw error
   return (data ?? []).map(mapCompetencia)
@@ -296,7 +299,7 @@ export async function crearCompetencia(input: {
 
 export async function cargarCompetencia(id: string): Promise<DetalleCompetencia | null> {
   const [competencia, clases, accesos] = await Promise.all([
-    supabase.from('competencias').select('id, programa_codigo, nombre, fecha, lugar, estado, simulacion, sincronizado_en, etiqueta_jueces, clase_activa').eq('id', id).maybeSingle(),
+    supabase.from('competencias').select('*').eq('id', id).maybeSingle(),
     supabase
       .from('juzgamientos')
       .select(
@@ -380,6 +383,21 @@ export async function actualizarCompetencia(
 
 export async function finalizarCompetencia(id: string): Promise<void> {
   const { error } = await supabase.from('competencias').update({ estado: 'finalizada' }).eq('id', id)
+  if (error) throw error
+}
+
+/** Cierra la jornada: saca todo de pista y deja la competencia en revisión hasta sincronizar. */
+export async function cerrarParaRevision(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('competencias')
+    .update({ en_revision: true, clase_activa: null, clases_en_pista: [] })
+    .eq('id', id)
+  if (error) throw error
+}
+
+/** Quita la revisión: los códigos de jueces y pre-pista vuelven a entrar. */
+export async function reabrirCompetencia(id: string): Promise<void> {
+  const { error } = await supabase.from('competencias').update({ en_revision: false }).eq('id', id)
   if (error) throw error
 }
 
