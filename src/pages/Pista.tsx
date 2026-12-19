@@ -54,6 +54,7 @@ import { formatFechaEmision, formatNombre } from '../lib/format'
 const GUARDADO = 'adopaso-pista-codigo'
 /** Cada cuánto se refresca la pantalla para ver lo que marcan los demás puestos. */
 const REFRESCO_MS = 4000
+const GRUPO_GUARDADO = 'adopaso-pista-grupo'
 
 /** Acceso de jueces, pre-pista y mesa técnica con el código de la competencia. */
 export function Pista() {
@@ -122,6 +123,15 @@ function Sala({ codigo, onSalir }: { codigo: string; onSalir: () => void }) {
   const [error, setError] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [actaId, setActaId] = useState<string | null>(null)
+  // Grupo con el que trabaja esta pantalla cuando hay dos o más en pista.
+  const [vista, setVista] = useState<string | null>(() => window.localStorage.getItem(`${GRUPO_GUARDADO}-${codigo}`))
+  const elegirVista = useCallback(
+    (id: string) => {
+      setVista(id)
+      window.localStorage.setItem(`${GRUPO_GUARDADO}-${codigo}`, id)
+    },
+    [codigo],
+  )
 
   const recargar = useCallback(async () => {
     try {
@@ -185,7 +195,15 @@ function Sala({ codigo, onSalir }: { codigo: string; onSalir: () => void }) {
   }
 
   const visibles = estado.clases.filter((clase) => clase.fase !== 'inscripcion')
-  const activa = visibles.find((item) => item.id === estado.claseActiva) ?? null
+  const grupos = estado.clasesEnPista
+    .map((id) => visibles.find((item) => item.id === id))
+    .filter((item): item is ClasePista => item != null && item.fase !== 'cerrada')
+  const activa =
+    grupos.find((item) => item.id === vista) ??
+    grupos.find((item) => item.id === estado.claseActiva) ??
+    grupos[0] ??
+    visibles.find((item) => item.id === estado.claseActiva) ??
+    null
   const enCurso = activa && activa.fase !== 'cerrada' ? activa : null
   const acta = actaId ? visibles.find((item) => item.id === actaId) ?? null : null
 
@@ -237,9 +255,19 @@ function Sala({ codigo, onSalir }: { codigo: string; onSalir: () => void }) {
           <p className="typo-meta mt-8">La inscripción todavía no se ha cerrado. Esta pantalla se actualiza sola.</p>
         ) : (
           <>
+            {grupos.length > 1 && activa ? (
+              <SelectorGrupo grupos={grupos} actual={activa.id} onElegir={elegirVista} />
+            ) : null}
+
             {activa ? (
               <div className="mt-4 rounded-[12px] border border-gold/60 bg-surface px-4 py-3">
-                <p className="typo-label">{activa.fase === 'cerrada' ? 'Categoría finalizada' : 'En pista'}</p>
+                <p className="typo-label">
+                  {activa.fase === 'cerrada'
+                    ? 'Categoría finalizada'
+                    : grupos.length > 1
+                      ? `Trabajando en el grupo ${grupos.findIndex((g) => g.id === activa.id) + 1} de ${grupos.length}`
+                      : 'En pista'}
+                </p>
                 <p className="typo-name mt-1 text-lg">{activa.categoria}</p>
                 <p className="typo-meta mt-1">
                   {etiquetaFase(activa.fase)}
@@ -256,9 +284,20 @@ function Sala({ codigo, onSalir }: { codigo: string; onSalir: () => void }) {
 
             {estado.rol === 'mesa' ? (
               <div className="mt-6 space-y-8">
-                {!enCurso ? <ElegirCategoria estado={estado} codigo={codigo} hacer={hacer} /> : null}
+                {!enCurso ? (
+                  <ElegirCategoria estado={estado} codigo={codigo} hacer={hacer} onAbierta={elegirVista} />
+                ) : (
+                  <AbrirOtroGrupo estado={estado} codigo={codigo} hacer={hacer} enPista={grupos} onAbierta={elegirVista} />
+                )}
                 {activa ? (
-                  <Mesa clase={activa} estado={estado} codigo={codigo} hacer={hacer} onActa={() => setActaId(activa.id)} />
+                  <Mesa
+                    key={activa.id}
+                    clase={activa}
+                    estado={estado}
+                    codigo={codigo}
+                    hacer={hacer}
+                    onActa={() => setActaId(activa.id)}
+                  />
                 ) : null}
                 <Actas clases={visibles} onActa={setActaId} />
               </div>
@@ -272,13 +311,16 @@ function Sala({ codigo, onSalir }: { codigo: string; onSalir: () => void }) {
                       <>
                         {estado.rol === 'prepista' ? (
                           <PrePista
+                            key={enCurso.id}
                             clase={enCurso}
                             codigo={codigo}
                             hacer={hacer}
                             activa={estado.competencia.prepistaActiva === true}
                           />
                         ) : null}
-                        {estado.rol === 'juez' ? <Juez clase={enCurso} estado={estado} codigo={codigo} hacer={hacer} /> : null}
+                        {estado.rol === 'juez' ? (
+                          <Juez key={enCurso.id} clase={enCurso} estado={estado} codigo={codigo} hacer={hacer} />
+                        ) : null}
                       </>
                     )}
                   </div>
@@ -290,7 +332,7 @@ function Sala({ codigo, onSalir }: { codigo: string; onSalir: () => void }) {
                 )}
                 {estado.rol === 'prepista' ? (
                   <ProximasCategorias
-                    clases={visibles.filter((c) => c.fase === 'prepista' && c.id !== enCurso?.id)}
+                    clases={visibles.filter((c) => c.fase === 'prepista' && !grupos.some((g) => g.id === c.id))}
                     codigo={codigo}
                     hacer={hacer}
                   />
@@ -1016,22 +1058,46 @@ function GranCampeonato({
   )
 }
 
-function ElegirCategoria({ estado, codigo, hacer }: { estado: EstadoPista; codigo: string; hacer: Hacer }) {
+function ElegirCategoria({
+  estado,
+  codigo,
+  hacer,
+  onAbierta,
+  otroGrupo = false,
+  onCancelar,
+}: {
+  estado: EstadoPista
+  codigo: string
+  hacer: Hacer
+  onAbierta: (id: string) => void
+  otroGrupo?: boolean
+  onCancelar?: () => void
+}) {
   const pendientes = estado.clases.filter(
-    (clase) => !clase.esGranCampeonato && clase.fase !== 'inscripcion' && clase.fase !== 'cerrada',
+    (clase) =>
+      !clase.esGranCampeonato &&
+      clase.fase !== 'inscripcion' &&
+      clase.fase !== 'cerrada' &&
+      !estado.clasesEnPista.includes(clase.id),
   )
   const [elegida, setElegida] = useState('')
   const [preguntar, setPreguntar] = useState(false)
   const valor = pendientes.some((c) => c.id === elegida) ? elegida : (pendientes[0]?.id ?? '')
   const claseElegida = pendientes.find((c) => c.id === valor)
   if (pendientes.length === 0) {
-    return <p className="typo-meta">No quedan categorías por juzgar.</p>
+    return (
+      <p className="typo-meta">
+        {otroGrupo ? 'No quedan otras categorías numeradas para abrir.' : 'No quedan categorías por juzgar.'}
+      </p>
+    )
   }
   return (
     <section className="rounded-[12px] border border-border bg-surface p-4">
-      <h2 className="typo-name text-lg">Sacar la siguiente categoría a pista</h2>
+      <h2 className="typo-name text-lg">{otroGrupo ? 'Abrir otro grupo en pista' : 'Sacar la siguiente categoría a pista'}</h2>
       <p className="typo-meta mt-1">
-        Cuando la elija, nadie podrá cambiarla hasta que usted la finalice. Jueces y pre-pista la verán en su pantalla.
+        {otroGrupo
+          ? 'El grupo que ya está en pista sigue abierto. Mesa, jueces y pre-pista verán los dos grupos arriba y tocan el que están trabajando. Los votos de cada grupo se guardan aparte.'
+          : 'Cuando la elija, nadie podrá cambiarla hasta que usted la finalice. Jueces y pre-pista la verán en su pantalla.'}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <select
@@ -1056,8 +1122,13 @@ function ElegirCategoria({ estado, codigo, hacer }: { estado: EstadoPista; codig
           className="typo-btn rounded-[10px] bg-gold px-4 py-3 text-bg disabled:opacity-50"
           onClick={() => setPreguntar(true)}
         >
-          Sacar a pista
+          {otroGrupo ? 'Abrir este grupo' : 'Sacar a pista'}
         </button>
+        {onCancelar ? (
+          <button type="button" className="typo-btn rounded-[10px] border border-border px-4 py-3" onClick={onCancelar}>
+            Cerrar
+          </button>
+        ) : null}
       </div>
       {preguntar && claseElegida ? (
         <div role="alertdialog" className="mt-4 rounded-[12px] border border-gold bg-bg p-4">
@@ -1072,9 +1143,11 @@ function ElegirCategoria({ estado, codigo, hacer }: { estado: EstadoPista; codig
               className="typo-btn rounded-[10px] bg-gold px-4 py-2 text-bg"
               onClick={() =>
                 void hacer(async () => {
-                  await pistaElegirClase(codigo, claseElegida.id, true)
+                  await pistaElegirClase(codigo, claseElegida.id, true, otroGrupo)
                   await pistaLlevaFormatoA(codigo, claseElegida.id, true, true)
                   setPreguntar(false)
+                  onAbierta(claseElegida.id)
+                  onCancelar?.()
                 })
               }
             >
@@ -1085,9 +1158,11 @@ function ElegirCategoria({ estado, codigo, hacer }: { estado: EstadoPista; codig
               className="typo-btn rounded-[10px] border border-gold px-4 py-2 text-gold"
               onClick={() =>
                 void hacer(async () => {
-                  await pistaElegirClase(codigo, claseElegida.id, true)
+                  await pistaElegirClase(codigo, claseElegida.id, true, otroGrupo)
                   await pistaLlevaFormatoA(codigo, claseElegida.id, false, true)
                   setPreguntar(false)
+                  onAbierta(claseElegida.id)
+                  onCancelar?.()
                 })
               }
             >
@@ -1100,6 +1175,84 @@ function ElegirCategoria({ estado, codigo, hacer }: { estado: EstadoPista; codig
         </div>
       ) : null}
     </section>
+  )
+}
+
+/** Botones para cambiar de grupo cuando hay dos o más en pista. */
+function SelectorGrupo({
+  grupos,
+  actual,
+  onElegir,
+}: {
+  grupos: ClasePista[]
+  actual: string
+  onElegir: (id: string) => void
+}) {
+  return (
+    <section className="mt-4 rounded-[12px] border border-gold bg-bg p-3">
+      <p className="typo-label">Hay {grupos.length} grupos en pista. Toque el grupo que está trabajando.</p>
+      <div className="mt-2 grid gap-2" style={{ gridTemplateColumns: `repeat(${grupos.length}, minmax(0, 1fr))` }}>
+        {grupos.map((grupo, i) => {
+          const elegido = grupo.id === actual
+          return (
+            <button
+              key={grupo.id}
+              type="button"
+              aria-pressed={elegido}
+              onClick={() => onElegir(grupo.id)}
+              className={`rounded-[10px] border px-3 py-3 text-left ${
+                elegido ? 'border-gold bg-gold text-bg' : 'border-border bg-surface text-ink'
+              }`}
+            >
+              <span className="typo-caption block">Grupo {i + 1}</span>
+              <span className="typo-btn mt-1 block">{grupo.categoria}</span>
+              <span className="typo-caption mt-1 block">{etiquetaFase(grupo.fase)}</span>
+            </button>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
+/** La mesa abre otro grupo sin finalizar el que está en pista. */
+function AbrirOtroGrupo({
+  estado,
+  codigo,
+  hacer,
+  enPista,
+  onAbierta,
+}: {
+  estado: EstadoPista
+  codigo: string
+  hacer: Hacer
+  enPista: ClasePista[]
+  onAbierta: (id: string) => void
+}) {
+  const [abierto, setAbierto] = useState(false)
+  if (enPista.length >= 3) {
+    return <p className="typo-meta">Hay {enPista.length} grupos en pista. Finalice uno para abrir otro.</p>
+  }
+  if (!abierto) {
+    return (
+      <button
+        type="button"
+        className="typo-btn w-full rounded-[10px] border border-gold px-4 py-3 text-gold"
+        onClick={() => setAbierto(true)}
+      >
+        + Abrir otro grupo en pista
+      </button>
+    )
+  }
+  return (
+    <ElegirCategoria
+      estado={estado}
+      codigo={codigo}
+      hacer={hacer}
+      otroGrupo
+      onAbierta={onAbierta}
+      onCancelar={() => setAbierto(false)}
+    />
   )
 }
 
