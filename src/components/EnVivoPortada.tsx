@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { formatNombre } from '../lib/format'
 import {
   cargarEnVivo,
+  clasesEnPista,
   esDeNinos,
   eventoDeCategoria,
   resultadoDe,
@@ -60,9 +61,7 @@ export function EnVivoPortada() {
 
   if (!vigente(datos)) return null
 
-  const enPista = datos.enPista
-    .map((id) => datos.clases.find((c) => c.id === id))
-    .filter((c): c is ClaseVivo => Boolean(c))
+  const enPista = clasesEnPista(datos)
   const ultima = datos.clases
     .filter((c) => c.fase === 'cerrada' && c.cerradaEn)
     .sort((a, b) => Date.parse(b.cerradaEn ?? '') - Date.parse(a.cerradaEn ?? ''))[0]
