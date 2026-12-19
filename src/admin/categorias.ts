@@ -363,6 +363,7 @@ export const CATEGORIAS: Categoria[] = [
       { clave: 'tiempo_desde', etiqueta: 'Desde', tipo: 'numero' },
       { clave: 'tiempo_hasta', etiqueta: 'Hasta', tipo: 'numero' },
       { clave: 'puntos', etiqueta: 'Puntos', tipo: 'numero' },
+      { clave: 'activo', etiqueta: 'En uso', tipo: 'si_no' },
     ],
     busqueda: ['nombre'],
     orden: { columna: 'orden', asc: true },

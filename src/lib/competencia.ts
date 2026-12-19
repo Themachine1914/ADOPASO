@@ -387,13 +387,15 @@ export async function eliminarCompetencia(id: string): Promise<void> {
 export async function listarCatalogoCategorias(): Promise<CategoriaCatalogo[]> {
   const { data, error } = await supabase
     .from('eventos')
-    .select('codigo, nombre, tipo, sexo, tiempo_desde, tiempo_hasta, campeon, jinete')
+    .select('*')
     .order('codigo')
   if (error) throw error
   return (data ?? [])
     .filter((row) => {
       const tipo = texto(row.tipo)?.toUpperCase()
       return (
+        // Las categorías retiradas (activo = false) ya no se ofrecen al inscribir.
+        row.activo !== false &&
         tipo === 'M' &&
         texto(row.campeon)?.toUpperCase() !== 'X' &&
         texto(row.jinete)?.toUpperCase() !== 'X' &&

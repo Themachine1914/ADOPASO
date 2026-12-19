@@ -318,6 +318,7 @@ export const GUIA: CategoriaGuia[] = [
         pasos: [
           'Bellas formas, Placer, Performance, Equitación (amazonas y jinetes), Diagonales (trote y galope, trocha y galope, trocha pura) y Paso fino.',
           'Dentro de cada modalidad van por edad, de la menor a la mayor, y la clase de capones cierra la modalidad (en Paso fino, después de la ratificación).',
+          'Placer usa los mismos grupos de edad que Performance: potrancas y potros de 36 a 59 meses, y yeguas y caballos de 60 meses en adelante. Las categorías de Placer anteriores (31 a 35, 36 a 48, 49 a 60, 61 a 77, 78 a 100 y mayor de 101) quedan retiradas: se ven en «Categorías de competencia» sin la marca «En uso» y en los resultados viejos, pero ya no salen al inscribir.',
           'La ratificación de fuera de concurso va justo después de «Caballos paso fino mayor de 101 meses».',
           'Los gran campeonatos van al final.',
         ],
