@@ -1,0 +1,218 @@
+import { etiquetaModalidad, modalidadDeClase } from './campeonato'
+import { hojaDeComputo, hojaGranCampeonato, type FilaComputo } from './computo'
+import type { EstiloJueces } from './competencia'
+import { supabase, supabaseConfigurado } from './supabase'
+
+/** Pantalla pública «En vivo»: lo que devuelve publico_en_vivo en la base. */
+
+export interface EjemplarVivo {
+  numero: number
+  nombre: string
+  montador: string
+  propietario: string
+  criador: string
+  padre: string
+  madre: string
+  escogido: boolean
+  excusado: boolean
+  noAsistio: boolean
+}
+
+export interface VotoVivo {
+  juez: number
+  lugar: string
+  /** Nulo cuando el juez marcó No contempló (gran campeonato). */
+  numero: number | null
+}
+
+export type FaseVivo = 'prepista' | 'formato_a' | 'individual' | 'votacion' | 'cerrada'
+
+export interface ClaseVivo {
+  id: string
+  categoria: string
+  orden: number | null
+  fase: FaseVivo
+  esGranCampeonato: boolean
+  primeroDesierto: boolean
+  conFormatoA: boolean
+  jueces: number[]
+  /** Jueces que ya cerraron su libreta de la votación final. */
+  finalizados: number[]
+  cerradaEn: string | null
+  ejemplares: EjemplarVivo[]
+  votos: VotoVivo[]
+}
+
+export interface CompetenciaVivo {
+  id: string
+  nombre: string
+  fecha: string
+  lugar: string
+  estado: 'en_curso' | 'finalizada'
+  estiloJueces: EstiloJueces
+}
+
+export interface EnVivo {
+  competencia: CompetenciaVivo
+  enPista: string[]
+  clases: ClaseVivo[]
+}
+
+function texto(v: unknown): string {
+  return typeof v === 'string' ? v.trim() : ''
+}
+
+function numero(v: unknown): number | null {
+  return typeof v === 'number' && Number.isFinite(v) ? v : null
+}
+
+function lista<T>(v: unknown, map: (x: Record<string, unknown>) => T): T[] {
+  return Array.isArray(v) ? v.map((x) => map((x ?? {}) as Record<string, unknown>)) : []
+}
+
+function numeros(v: unknown): number[] {
+  return Array.isArray(v) ? v.filter((n): n is number => typeof n === 'number') : []
+}
+
+const FASES: FaseVivo[] = ['prepista', 'formato_a', 'individual', 'votacion', 'cerrada']
+
+function clase(x: Record<string, unknown>): ClaseVivo {
+  const fase = FASES.includes(x.fase as FaseVivo) ? (x.fase as FaseVivo) : 'prepista'
+  return {
+    id: texto(x.id),
+    categoria: texto(x.categoria),
+    orden: numero(x.orden),
+    fase,
+    esGranCampeonato: x.esGranCampeonato === true,
+    primeroDesierto: x.primeroDesierto === true,
+    conFormatoA: x.conFormatoA === true,
+    jueces: numeros(x.jueces),
+    finalizados: numeros(x.finalizados),
+    cerradaEn: texto(x.cerradaEn) || null,
+    ejemplares: lista(x.ejemplares, (e) => ({
+      numero: numero(e.numero) ?? 0,
+      nombre: texto(e.nombre),
+      montador: texto(e.montador),
+      propietario: texto(e.propietario),
+      criador: texto(e.criador),
+      padre: texto(e.padre),
+      madre: texto(e.madre),
+      escogido: e.escogido === true,
+      excusado: e.excusado === true,
+      noAsistio: e.noAsistio === true,
+    })),
+    votos: lista(x.votos, (v) => ({ juez: numero(v.juez) ?? 0, lugar: texto(v.lugar), numero: numero(v.numero) })),
+  }
+}
+
+export async function cargarEnVivo(competenciaId?: string | null): Promise<EnVivo | null> {
+  if (!supabaseConfigurado) return null
+  const { data, error } = await supabase.rpc('publico_en_vivo', competenciaId ? { p_competencia: competenciaId } : {})
+  if (error) throw error
+  if (!data || typeof data !== 'object') return null
+  const d = data as Record<string, unknown>
+  const c = (d.competencia ?? {}) as Record<string, unknown>
+  return {
+    competencia: {
+      id: texto(c.id),
+      nombre: texto(c.nombre),
+      fecha: texto(c.fecha),
+      lugar: texto(c.lugar),
+      estado: c.estado === 'finalizada' ? 'finalizada' : 'en_curso',
+      estiloJueces: c.estiloJueces === 'letra' ? 'letra' : 'numero',
+    },
+    enPista: Array.isArray(d.enPista) ? d.enPista.filter((x): x is string => typeof x === 'string') : [],
+    clases: lista(d.clases, clase),
+  }
+}
+
+/** Evento al que pertenece una categoría (igual que en la mesa técnica). */
+export function eventoDeCategoria(c: ClaseVivo): string {
+  if (c.esGranCampeonato) return 'Campeonatos'
+  const t = c.categoria.toLowerCase()
+  const jinete = /jinete/.test(t)
+  const amazona = /amazona/.test(t)
+  if (jinete && amazona) return 'Jinetes y amazonas'
+  if (amazona) return 'Amazonas'
+  if (jinete) return 'Jinetes'
+  const modalidad = modalidadDeClase(c.categoria, null)
+  return modalidad ? etiquetaModalidad(modalidad) : 'Otras'
+}
+
+/** En jinetes y amazonas se juzga al niño o la niña: su nombre va primero. */
+export function esDeNinos(c: ClaseVivo): boolean {
+  return /jinete|amazona/i.test(c.categoria)
+}
+
+/** Ejemplares que compiten en la votación final: en la final, sin excusa y presentes. */
+export function enLaFinal(c: ClaseVivo): EjemplarVivo[] {
+  return c.ejemplares.filter((e) => e.escogido && !e.excusado && !e.noAsistio)
+}
+
+export interface Resultado {
+  /** Filas con su lugar, ordenadas: primero las que tienen lugar. */
+  filas: FilaComputo[]
+  /** Todas las libretas cerradas (o la categoría ya se cerró): ya hay lugares. */
+  conLugares: boolean
+}
+
+/**
+ * Hoja de cómputo pública. Mientras se vota, cada juez sin libreta cerrada queda vacío y no se dan
+ * lugares, para no mostrar un orden que va a cambiar.
+ */
+export function resultadoDe(c: ClaseVivo): Resultado {
+  const ejemplares = enLaFinal(c).map((e) => ({ numero: e.numero, nombre: e.nombre, escogido: true }))
+  const votos = c.votos.map((v) => ({ juezPuesto: v.juez, lugar: v.lugar, ejemplarNumero: v.numero }))
+  const cerrada = c.fase === 'cerrada'
+  const todos = c.jueces.length > 0 && c.jueces.every((j) => c.finalizados.includes(j))
+  const conLugares = (cerrada || (c.fase === 'votacion' && todos)) && votos.length > 0
+  const hoja = c.esGranCampeonato
+    ? hojaGranCampeonato(ejemplares, c.jueces, votos)
+    : hojaDeComputo(ejemplares, c.jueces, votos, c.primeroDesierto)
+  const filas = hoja.map((f) => (conLugares ? f : { ...f, puesto: null }))
+  filas.sort((a, b) => {
+    if (a.puesto != null && b.puesto != null) return a.puesto - b.puesto
+    if (a.puesto != null) return -1
+    if (b.puesto != null) return 1
+    return a.numero - b.numero
+  })
+  return { filas, conLugares }
+}
+
+const GRAN_MASC = ['', 'Gran campeón', 'Gran campeón reservado', '1.er finalista', '2.º finalista', '3.er finalista', '4.º finalista']
+const GRAN_FEM = ['', 'Gran campeona', 'Gran campeona reservada', '1.ª finalista', '2.ª finalista', '3.ª finalista', '4.ª finalista']
+
+/** Título del lugar: «1.º» o, en el gran campeonato, «Gran campeona». */
+export function tituloLugar(c: ClaseVivo, puesto: number): string {
+  if (c.esGranCampeonato) {
+    const fem = /campeona|yegua|potranca/i.test(c.categoria)
+    return (fem ? GRAN_FEM : GRAN_MASC)[puesto] ?? `${puesto}.º`
+  }
+  return `${puesto}.º`
+}
+
+/** Lo que escribió un juez en su libreta, corto para la tabla. */
+export function celdaVoto(c: ClaseVivo, valor: number | null): string {
+  if (valor == null) return ''
+  if (c.esGranCampeonato) {
+    if (valor === -1) return 'NC'
+    return ['GC', 'GCR', 'F1', 'F2', 'F3', 'F4'][valor] ?? String(valor)
+  }
+  return String(valor)
+}
+
+/** Libreta de un juez: lugar → ejemplar, en el orden del papel. */
+export function libretaDe(c: ClaseVivo, juez: number): Array<{ lugar: string; ejemplar: EjemplarVivo | null }> {
+  const orden = c.esGranCampeonato ? ['GC', 'GCR', '1', '2', '3', '4'] : ['1', '2', '3', '4', '5']
+  return c.votos
+    .filter((v) => v.juez === juez && orden.includes(v.lugar))
+    .sort((a, b) => orden.indexOf(a.lugar) - orden.indexOf(b.lugar))
+    .map((v) => ({ lugar: v.lugar, ejemplar: c.ejemplares.find((e) => e.numero === v.numero) ?? null }))
+}
+
+export function etiquetaLugarLibreta(c: ClaseVivo, lugar: string): string {
+  if (!c.esGranCampeonato) return `${lugar}.º`
+  if (lugar === 'GC') return 'GC'
+  if (lugar === 'GCR') return 'GCR'
+  return `F${lugar}`
+}

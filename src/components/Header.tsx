@@ -7,6 +7,7 @@ const links = [
   { to: '/ranking', label: 'Ranking' },
   { to: '/caballos', label: 'Caballos' },
   { to: '/competencias', label: 'Competencias' },
+  { to: '/en-vivo', label: 'En vivo' },
   { to: '/nosotros', label: 'Nosotros' },
 ]
 

@@ -18,6 +18,7 @@ import { AdminJuzgamiento } from './pages/admin/AdminJuzgamiento'
 import { AdminJuzgamientoSala } from './pages/admin/AdminJuzgamientoSala'
 import { AdminUsuarios } from './pages/admin/AdminUsuarios'
 import { Competitions } from './pages/Competitions'
+import { EnVivo } from './pages/EnVivo'
 import { Home } from './pages/Home'
 import { HorseDetail } from './pages/HorseDetail'
 import { PersonaDetalle } from './pages/PersonaDetalle'
@@ -39,9 +40,13 @@ export default function App() {
             <Route path="caballos" element={<Horses />} />
             <Route path="caballo/:id" element={<HorseDetail />} />
             <Route path="competencias" element={<Competitions />} />
+            <Route path="en-vivo" element={<EnVivo />} />
             <Route path="nosotros" element={<Nosotros />} />
             <Route path="persona/:rol/:nombre" element={<PersonaDetalle />} />
           </Route>
+
+          {/* Pantalla grande para proyectar en la competencia, sin menú */}
+          <Route path="en-vivo/pantalla" element={<EnVivo pantalla />} />
 
           {/* Jueces, pre-pista y mesa técnica entran con el código de la competencia */}
           <Route path="pista" element={<Pista />} />
