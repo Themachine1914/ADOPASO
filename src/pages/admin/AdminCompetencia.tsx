@@ -20,6 +20,7 @@ import {
   enlaceWhatsApp,
   etiquetaAcceso,
   etiquetaJuez,
+  claseDesierta,
   clasePorEdad,
   esClaseEquitacion,
   fichaJinete,
@@ -222,6 +223,7 @@ export function AdminCompetencia() {
               const admiteInscripcion =
                 !finalizada && categoriaClase != null && (clase.fase === 'inscripcion' || clase.fase === 'prepista')
               const capturada = clase.fase === 'cerrada'
+              const desierta = claseDesierta({ fase: clase.fase, esGranCampeonato: clase.esGranCampeonato, ejemplares: clase.inscritos })
               const enPista = competencia.claseActiva === clase.id && !capturada
               return (
               <div
@@ -263,7 +265,9 @@ export function AdminCompetencia() {
                       ].join(' ')}
                     >
                       {capturada
-                        ? 'Capturada'
+                        ? desierta
+                          ? 'Desierta'
+                          : 'Capturada'
                         : enPista
                           ? `En pista · ${etiquetaFase(clase.fase)}`
                           : clase.fase === 'inscripcion'

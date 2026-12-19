@@ -86,6 +86,7 @@ export interface Inscripcion {
   montador: string | null
   pagado: boolean
   asistio: boolean | null
+  excusa?: Excusa | null
   /** Categoría de la que clasificó, solo en el gran campeonato. */
   origen?: string | null
   origenPuesto?: number | null
@@ -299,7 +300,7 @@ export async function cargarCompetencia(id: string): Promise<DetalleCompetencia 
     supabase
       .from('juzgamientos')
       .select(
-        'id, evento_codigo, categoria, fase, orden, modo_captura, es_gran_campeonato, con_formato_a, juzgamiento_ejemplares!juzgamiento_ejemplares_juzgamiento_id_fkey (id, numero, caballo_codigo, nombre, sexo, nacimiento, propietario, montador, pagado, asistio, origen_categoria, origen_puesto)',
+        'id, evento_codigo, categoria, fase, orden, modo_captura, es_gran_campeonato, con_formato_a, juzgamiento_ejemplares!juzgamiento_ejemplares_juzgamiento_id_fkey (id, numero, caballo_codigo, nombre, sexo, nacimiento, propietario, montador, pagado, asistio, excusa, origen_categoria, origen_puesto)',
       )
       .eq('competencia_id', id)
       .order('orden', { ascending: true }),
@@ -331,6 +332,7 @@ export async function cargarCompetencia(id: string): Promise<DetalleCompetencia 
           montador: texto(e.montador),
           pagado: Boolean(e.pagado),
           asistio: e.asistio == null ? null : Boolean(e.asistio),
+          excusa: (texto(e.excusa) as Excusa | null) ?? null,
           origen: texto(e.origen_categoria),
           origenPuesto: e.origen_puesto == null ? null : Number(e.origen_puesto),
         }))
@@ -1051,6 +1053,29 @@ export function juezFinalizo(clase: ClasePista, puesto: number, fase: 'formato_a
   return clase.finalizados.some((f) => f.juezPuesto === puesto && f.fase === fase)
 }
 
+type EjemplarCompetencia = {
+  numero: number | null
+  asistio: boolean | null
+  excusa?: string | null
+}
+
+/** Nadie queda para juzgar: cada numerado faltó o fue excusado, y la asistencia ya está marcada. */
+export function sinEjemplaresEnCompetencia(ejemplares: EjemplarCompetencia[]): boolean {
+  const numerados = ejemplares.filter((item) => item.numero != null)
+  if (numerados.length === 0) return false
+  if (numerados.some((item) => item.asistio == null)) return false
+  return numerados.every((item) => item.asistio === false || Boolean(item.excusa))
+}
+
+/** Categoría cerrada sin ningún caballo en competencia. No tiene puestos ni pasa al gran campeonato. */
+export function claseDesierta(clase: {
+  fase: string
+  esGranCampeonato?: boolean
+  ejemplares: EjemplarCompetencia[]
+}): boolean {
+  return clase.fase === 'cerrada' && !clase.esGranCampeonato && sinEjemplaresEnCompetencia(clase.ejemplares)
+}
+
 const ORDEN_FASE: Fase[] = ['inscripcion', 'prepista', 'formato_a', 'individual', 'votacion', 'cerrada']
 
 function nombreEjemplar(item: EjemplarPista): string {
@@ -1113,6 +1138,10 @@ export function faltantesParaFase(
   if (hasta <= actual) return []
 
   if (clase.esGranCampeonato) return faltantesGran(clase, jueces, destino, estilo)
+
+  if (destino === 'cerrada' && clase.fase !== 'inscripcion' && sinEjemplaresEnCompetencia(clase.ejemplares)) {
+    return []
+  }
 
   const faltan: string[] = []
   const lista = clase.ejemplares.filter((item) => item.numero != null)
@@ -1200,7 +1229,11 @@ export function siguienteAccion(clase: {
   }>
   enPista?: boolean
 }): string {
-  if (clase.fase === 'cerrada') return 'Categoría cerrada. Imprima el acta y siga con la siguiente.'
+  if (clase.fase === 'cerrada') {
+    return claseDesierta(clase)
+      ? 'Categoría desierta. No hay puestos y no pasa al gran campeonato.'
+      : 'Categoría cerrada. Imprima el acta y siga con la siguiente.'
+  }
   if (clase.fase === 'inscripcion') {
     return clase.esGranCampeonato
       ? 'Cuando haya clasificados, la mesa abre el gran campeonato.'
@@ -1219,6 +1252,9 @@ export function siguienteAccion(clase: {
   if (clase.fase === 'formato_a') return 'Anote el Formato A de cada juez, finalice las libretas y marque quién pasa.'
   if (clase.fase === 'individual') return 'Revise quién sigue en pista y las excusas. Después abra la votación final.'
   if (clase.fase === 'votacion') {
+    if (!clase.esGranCampeonato && sinEjemplaresEnCompetencia(clase.ejemplares)) {
+      return 'No queda ningún caballo en competencia. Cierre la categoría: queda desierta y no pasa al gran campeonato.'
+    }
     return clase.esGranCampeonato
       ? 'Anote los títulos de cada juez, finalice las libretas y cierre el gran campeonato.'
       : 'Anote el 1.º al 5.º de cada juez, finalice las libretas y cierre la categoría.'

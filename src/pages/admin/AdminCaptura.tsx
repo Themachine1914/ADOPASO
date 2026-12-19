@@ -13,6 +13,7 @@ import {
   etiquetaFase,
   etiquetaJuez,
   faltantesParaFase,
+  sinEjemplaresEnCompetencia,
   juezFinalizo,
   mayoriaJueces,
   numerarCategoria,
@@ -349,7 +350,13 @@ function Flujo({
       onBloqueo(null)
       return
     }
-    if (destino === 'cerrada' && !window.confirm(`¿Finalizar ${clase.categoria}?`)) return
+    if (destino === 'cerrada') {
+      const desierta = !clase.esGranCampeonato && sinEjemplaresEnCompetencia(clase.ejemplares)
+      const texto = desierta
+        ? `¿Cerrar ${clase.categoria} como desierta? No queda ningún caballo en competencia y no pasa al gran campeonato.`
+        : `¿Finalizar ${clase.categoria}?`
+      if (!window.confirm(texto)) return
+    }
     const faltan = faltantesParaFase(clase, puestos, destino, estilo)
     if (faltan.length > 0) {
       onBloqueo(faltan)
@@ -688,7 +695,11 @@ function PasoCierre(base: PasoBase) {
     <section className="space-y-6">
       <Encabezado
         titulo="Cierre"
-        texto="Hoja de cómputo de la mesa: gana la suma más baja. Imprima el acta para que la firmen los jueces y la mesa técnica."
+        texto={
+          !clase.esGranCampeonato && sinEjemplaresEnCompetencia(clase.ejemplares)
+            ? 'Categoría desierta. No hay puestos y no pasa al gran campeonato.'
+            : 'Hoja de cómputo de la mesa: gana la suma más baja. Imprima el acta para que la firmen los jueces y la mesa técnica.'
+        }
       />
       <button type="button" className="typo-btn rounded-[10px] bg-gold px-4 py-2.5 text-bg" onClick={() => setImprimir(true)}>
         Imprimir acta (PDF)
