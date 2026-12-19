@@ -417,7 +417,7 @@ export const GUIA: CategoriaGuia[] = [
         pregunta: '¿Qué hace la mesa técnica?',
         pasos: [
           'Elige la categoría que sale a pista con «Sacar a pista». Nadie la puede cambiar hasta que la mesa la finalice.',
-          'Si suben dos grupos juntos, pulse «+ Abrir otro grupo en pista» y elija el segundo. Pueden estar hasta 3 grupos a la vez. Arriba aparecen los grupos: toque el que está trabajando para cambiar de uno a otro. Cada grupo guarda sus votos, sus números y su asistencia aparte, y cada uno se finaliza por separado.',
+          'Si suben dos grupos juntos, pulse «+ Abrir otro grupo en pista» y elija el segundo. Con «Abrir un evento completo» se abren de una vez todas las categorías numeradas de un evento (por ejemplo todas las Amazonas o todo Performance). No hay límite de grupos. Arriba aparecen los grupos: toque el que está trabajando para cambiar de uno a otro. Cada grupo guarda sus votos, sus números y su asistencia aparte, y cada uno se finaliza por separado.',
           'Arriba ve los pasos y en cuál va. El texto debajo dice qué falta para avanzar.',
           'Cambia números, confirma asistencia o marca «No asistió». Si enciende el interruptor «Pre-pista», la pre-pista también lo puede hacer desde su pantalla.',
           'En jinetes y amazonas se juzga al niño o la niña: en mesa técnica, pre-pista, acta y resultados sale primero el participante y después el caballo, y no dice «Montador».',

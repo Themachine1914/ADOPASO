@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useParams } from 'react-router-dom'
-import { mesesCumplidos } from '../lib/campeonato'
+import { etiquetaModalidad, mesesCumplidos, modalidadDeClase } from '../lib/campeonato'
 import {
   etiquetaLugarGran,
   hojaDeComputo,
@@ -287,10 +287,11 @@ function Sala({ codigo, onSalir }: { codigo: string; onSalir: () => void }) {
 
             {estado.rol === 'mesa' ? (
               <div className="mt-6 space-y-8">
+                <AbrirPorEvento estado={estado} codigo={codigo} hacer={hacer} onAbierta={elegirVista} />
                 {!enCurso ? (
                   <ElegirCategoria estado={estado} codigo={codigo} hacer={hacer} onAbierta={elegirVista} />
                 ) : (
-                  <AbrirOtroGrupo estado={estado} codigo={codigo} hacer={hacer} enPista={grupos} onAbierta={elegirVista} />
+                  <AbrirOtroGrupo estado={estado} codigo={codigo} hacer={hacer} onAbierta={elegirVista} />
                 )}
                 {activa ? (
                   <Mesa
@@ -1189,7 +1190,7 @@ function ElegirCategoria({
   )
 }
 
-/** Botones para cambiar de grupo cuando hay dos o más en pista. */
+/** Botones para cambiar de grupo cuando hay dos o más en pista, juntos por evento. */
 function SelectorGrupo({
   grupos,
   actual,
@@ -1199,29 +1200,151 @@ function SelectorGrupo({
   actual: string
   onElegir: (id: string) => void
 }) {
+  const eventos = agruparPorEvento(grupos)
   return (
     <section className="mt-4 rounded-[12px] border border-gold bg-bg p-3">
       <p className="typo-label">Hay {grupos.length} grupos en pista. Toque el grupo que está trabajando.</p>
-      <div className="mt-2 grid gap-2" style={{ gridTemplateColumns: `repeat(${grupos.length}, minmax(0, 1fr))` }}>
-        {grupos.map((grupo, i) => {
-          const elegido = grupo.id === actual
-          return (
-            <button
-              key={grupo.id}
-              type="button"
-              aria-pressed={elegido}
-              onClick={() => onElegir(grupo.id)}
-              className={`rounded-[10px] border px-3 py-3 text-left ${
-                elegido ? 'border-gold bg-gold text-bg' : 'border-border bg-surface text-ink'
-              }`}
-            >
-              <span className="typo-caption block">Grupo {i + 1}</span>
-              <span className="typo-btn mt-1 block">{grupo.categoria}</span>
-              <span className="typo-caption mt-1 block">{etiquetaFase(grupo.fase)}</span>
-            </button>
-          )
-        })}
+      <div className="mt-2 space-y-3">
+        {eventos.map(([evento, clases]) => (
+          <div key={evento}>
+            {eventos.length > 1 ? <p className="typo-caption text-ink/70">{evento}</p> : null}
+            <div className="mt-1 flex flex-wrap gap-2">
+              {clases.map((grupo) => {
+                const elegido = grupo.id === actual
+                return (
+                  <button
+                    key={grupo.id}
+                    type="button"
+                    aria-pressed={elegido}
+                    onClick={() => onElegir(grupo.id)}
+                    className={`min-w-[9rem] flex-1 rounded-[10px] border px-3 py-2 text-left ${
+                      elegido ? 'border-gold bg-gold text-bg' : 'border-border bg-surface text-ink'
+                    }`}
+                  >
+                    <span className="typo-btn block">{grupo.categoria}</span>
+                    <span className="typo-caption mt-0.5 block">{etiquetaFase(grupo.fase)}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        ))}
       </div>
+    </section>
+  )
+}
+
+/** Evento al que pertenece una categoría, para abrir y mostrar los grupos juntos. */
+function eventoDe(categoria: string): string {
+  const t = categoria.toLowerCase()
+  const jinete = /jinete/.test(t)
+  const amazona = /amazona/.test(t)
+  if (jinete && amazona) return 'Jinetes y amazonas'
+  if (amazona) return 'Amazonas'
+  if (jinete) return 'Jinetes'
+  const modalidad = modalidadDeClase(categoria, null)
+  return modalidad ? etiquetaModalidad(modalidad) : 'Otras'
+}
+
+function agruparPorEvento(clases: ClasePista[]): Array<[string, ClasePista[]]> {
+  const mapa = new Map<string, ClasePista[]>()
+  for (const clase of clases) {
+    const evento = eventoDe(clase.categoria)
+    mapa.set(evento, [...(mapa.get(evento) ?? []), clase])
+  }
+  return [...mapa.entries()]
+}
+
+/** La mesa abre de una vez todas las categorías numeradas de un evento. */
+function AbrirPorEvento({
+  estado,
+  codigo,
+  hacer,
+  onAbierta,
+}: {
+  estado: EstadoPista
+  codigo: string
+  hacer: Hacer
+  onAbierta: (id: string) => void
+}) {
+  const [elegido, setElegido] = useState<string | null>(null)
+  const sinGran = estado.clases.filter((c) => !c.esGranCampeonato && c.fase !== 'cerrada')
+  const porAbrir = agruparPorEvento(
+    sinGran.filter((c) => c.fase !== 'inscripcion' && !estado.clasesEnPista.includes(c.id)),
+  )
+  const enInscripcion = new Map(agruparPorEvento(sinGran.filter((c) => c.fase === 'inscripcion')))
+  if (porAbrir.length === 0) return null
+  const clasesElegidas = porAbrir.find(([evento]) => evento === elegido)?.[1] ?? []
+
+  const abrir = (formatoA: boolean) =>
+    void hacer(async () => {
+      for (const clase of clasesElegidas) {
+        await pistaElegirClase(codigo, clase.id, true, true)
+        await pistaLlevaFormatoA(codigo, clase.id, formatoA, true)
+      }
+      if (clasesElegidas[0]) onAbierta(clasesElegidas[0].id)
+      setElegido(null)
+    })
+
+  return (
+    <section className="rounded-[12px] border border-border bg-surface p-4">
+      <h2 className="typo-name text-lg">Abrir un evento completo</h2>
+      <p className="typo-meta mt-1">
+        Abre a la vez todas las categorías numeradas del evento. Los grupos que ya están en pista siguen abiertos, y cada
+        grupo guarda sus votos aparte.
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {porAbrir.map(([evento, clases]) => (
+          <button
+            key={evento}
+            type="button"
+            disabled={elegido !== null}
+            className="typo-btn rounded-[10px] border border-gold px-4 py-3 text-gold disabled:opacity-50"
+            onClick={() => setElegido(evento)}
+          >
+            {evento} ({clases.length})
+          </button>
+        ))}
+      </div>
+      {[...enInscripcion.entries()].length > 0 ? (
+        <p className="typo-caption mt-2 text-ink/70">
+          Todavía en inscripción, sin números:{' '}
+          {[...enInscripcion.entries()].map(([evento, clases]) => `${evento} ${clases.length}`).join(' · ')}. Se
+          abren cuando se cierren y numeren.
+        </p>
+      ) : null}
+      {elegido && clasesElegidas.length > 0 ? (
+        <div role="alertdialog" className="mt-4 rounded-[12px] border border-gold bg-bg p-4">
+          <p className="typo-name text-base">
+            ¿Abrir {clasesElegidas.length} {clasesElegidas.length === 1 ? 'categoría' : 'categorías'} de {elegido}?
+          </p>
+          <ul className="typo-meta mt-2 list-disc pl-5">
+            {clasesElegidas.map((clase) => (
+              <li key={clase.id}>
+                {clase.categoria} · {numerados(clase).length} ejemplares
+              </li>
+            ))}
+          </ul>
+          <p className="typo-meta mt-2">
+            ¿Llevan Formato A? Se aplica a todas. Lo puede cambiar en cada una después mientras no haya votos.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" className="typo-btn rounded-[10px] bg-gold px-4 py-2 text-bg" onClick={() => abrir(true)}>
+              Abrir, con Formato A
+            </button>
+            <button
+              type="button"
+              className="typo-btn rounded-[10px] border border-gold px-4 py-2 text-gold"
+              onClick={() => abrir(false)}
+            >
+              Abrir, sin Formato A
+            </button>
+            <button type="button" className="typo-btn rounded-[10px] border border-border px-4 py-2" onClick={() => setElegido(null)}>
+              Cancelar
+            </button>
+          </div>
+        </div>
+      ) : null}
     </section>
   )
 }
@@ -1231,19 +1354,14 @@ function AbrirOtroGrupo({
   estado,
   codigo,
   hacer,
-  enPista,
   onAbierta,
 }: {
   estado: EstadoPista
   codigo: string
   hacer: Hacer
-  enPista: ClasePista[]
   onAbierta: (id: string) => void
 }) {
   const [abierto, setAbierto] = useState(false)
-  if (enPista.length >= 3) {
-    return <p className="typo-meta">Hay {enPista.length} grupos en pista. Finalice uno para abrir otro.</p>
-  }
   if (!abierto) {
     return (
       <button
