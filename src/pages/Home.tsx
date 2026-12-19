@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { EnVivoPortada } from '../components/EnVivoPortada'
 import { HorseCard } from '../components/HorseCard'
 import { StatSummary } from '../components/StatSummary'
 import { FilterChips } from '../components/FilterChips'
@@ -57,6 +58,7 @@ export function Home() {
 
   return (
     <div>
+      {supabaseConfigurado && <EnVivoPortada />}
       <section className="relative isolate overflow-hidden border-b border-border bg-bg">
         {/* Foto fija de portada: el caballo queda a la derecha y el cielo cubre el texto. */}
         <img
