@@ -420,6 +420,7 @@ export const GUIA: CategoriaGuia[] = [
           'Si suben dos grupos juntos, pulse «+ Abrir otro grupo en pista» y elija el segundo. Pueden estar hasta 3 grupos a la vez. Arriba aparecen los grupos: toque el que está trabajando para cambiar de uno a otro. Cada grupo guarda sus votos, sus números y su asistencia aparte, y cada uno se finaliza por separado.',
           'Arriba ve los pasos y en cuál va. El texto debajo dice qué falta para avanzar.',
           'Cambia números, confirma asistencia o marca «No asistió». Si enciende el interruptor «Pre-pista», la pre-pista también lo puede hacer desde su pantalla.',
+          'En jinetes y amazonas se juzga al niño o la niña: en mesa técnica, pre-pista, acta y resultados sale primero el participante y después el caballo, y no dice «Montador».',
           'Cambia el paso de la categoría en orden: Pre-pista → Formato A → Recorrido individual → Votación final → Cerrada. Si elige un paso que todavía no se puede abrir, la pantalla dice qué falta.',
           'Anota el Formato A, las excusas y el 1.º al 5.º de cada juez, escribiendo el número. Finalice cada libreta.',
           'En el formato A, con «Pasar a todos los que marcó algún juez» pasan los marcados (según el reglamento basta con un juez); también puede marcar «Pasa» uno por uno.',
