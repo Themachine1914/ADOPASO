@@ -317,6 +317,7 @@ function Sala({ codigo, onSalir }: { codigo: string; onSalir: () => void }) {
                             codigo={codigo}
                             hacer={hacer}
                             activa={estado.competencia.prepistaActiva === true}
+                            fecha={estado.competencia.fecha}
                           />
                         ) : null}
                         {estado.rol === 'juez' ? (
@@ -428,15 +429,15 @@ function AvisoResultados() {
   )
 }
 
-function ListaSoloLectura({ clase }: { clase: ClasePista }) {
+function ListaSoloLectura({ clase, fecha }: { clase: ClasePista; fecha: string }) {
   const lista = numerados(clase)
   return (
     <ul className="mt-4 divide-y divide-border overflow-hidden rounded-[12px] border border-border">
       {lista.map((item) => (
-        <li key={item.id ?? item.numero} className="flex items-center justify-between gap-3 bg-surface px-4 py-3">
-          <span>
-            <span className="font-display text-xl font-semibold text-gold">{item.numero}</span>
-            <span className="typo-name ml-2 text-sm">{formatNombre(item.nombre)}</span>
+        <li key={item.id ?? item.numero} className="flex flex-wrap items-center justify-between gap-3 bg-surface px-4 py-3">
+          <span className="flex items-start gap-3">
+            <span className="w-10 shrink-0 text-center font-display text-xl font-semibold text-gold">{item.numero}</span>
+            <DatosEjemplar item={item} fecha={fecha} />
           </span>
           <span className="typo-caption">
             {item.asistio === true ? 'Confirmado' : item.asistio === false ? 'No asistió' : 'Sin marcar'}
@@ -452,11 +453,13 @@ function PrePista({
   codigo,
   hacer,
   activa,
+  fecha,
 }: {
   clase: ClasePista
   codigo: string
   hacer: Hacer
   activa: boolean
+  fecha: string
 }) {
   if (clase.modoCaptura === 'manual' && !activa) {
     return (
@@ -465,7 +468,7 @@ function PrePista({
           La mesa técnica está digitando esta categoría. Usted puede ver la lista. Para confirmar caballos y poner
           números, la mesa técnica tiene que activar la pre-pista.
         </p>
-        <ListaSoloLectura clase={clase} />
+        <ListaSoloLectura clase={clase} fecha={fecha} />
       </section>
     )
   }
@@ -483,10 +486,10 @@ function PrePista({
       <ul className="mt-4 divide-y divide-border overflow-hidden rounded-[12px] border border-border">
         {lista.map((item) => (
           <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 bg-surface px-4 py-3">
-            <div className="flex items-center gap-3">
-              <span className="w-10 text-center font-display text-2xl font-semibold text-gold">{item.numero}</span>
+            <div className="flex items-start gap-3">
+              <span className="w-10 shrink-0 text-center font-display text-2xl font-semibold text-gold">{item.numero}</span>
               <div>
-                <span className="typo-name text-sm">{formatNombre(item.nombre)}</span>
+                <DatosEjemplar item={item} fecha={fecha} />
                 {item.asistio === true ? <span className="typo-caption block text-gold">Participante confirmado</span> : null}
               </div>
             </div>
