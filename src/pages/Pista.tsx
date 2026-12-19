@@ -2078,47 +2078,6 @@ function Mesa({
         ) : null}
       </section>
 
-      {puestos.length > 0 ? (
-        <section>
-          <h2 className="typo-name text-lg">Jueces</h2>
-          {puestos.length % 2 === 0 ? (
-            <p className="typo-meta mt-1 text-flag-red">
-              Hay {puestos.length} jueces. Con un número impar (3 o 5) la mayoría para excusar es más clara.
-            </p>
-          ) : null}
-          <ul className="mt-3 divide-y divide-border overflow-hidden rounded-[12px] border border-border">
-            {puestos.map((puesto) => {
-              const fa = juezFinalizo(clase, puesto, 'formato_a')
-              const vf = juezFinalizo(clase, puesto, 'votacion')
-              const reabrible = faseJuez != null && juezFinalizo(clase, puesto, faseJuez)
-              return (
-                <li key={puesto} className="flex flex-wrap items-center justify-between gap-3 bg-surface px-4 py-3">
-                  <div>
-                    <p className="typo-name text-sm">{nombreJuez(estado, puesto)}</p>
-                    <p className="typo-meta">
-                      Formato A: {fa ? 'finalizado ✓' : 'pendiente'} · Votación final: {vf ? 'finalizada ✓' : 'pendiente'}
-                    </p>
-                  </div>
-                  {reabrible ? (
-                    <button
-                      type="button"
-                      className="typo-meta underline"
-                      onClick={() => {
-                        if (window.confirm(`¿Devolverle la votación al juez ${etiquetaJuez(puesto, estiloDe(estado))} para que la corrija?`)) {
-                          void hacer(() => pistaReabrirVotacion(codigo, clase.id, puesto, digita))
-                        }
-                      }}
-                    >
-                      Reabrir
-                    </button>
-                  ) : null}
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-      ) : null}
-
       <section className="rounded-[12px] border border-gold/60 bg-surface p-4">
         <p className="typo-label">{clase.esGranCampeonato ? 'Clasificados' : 'Para el narrador · pasan al recorrido individual'}</p>
         <p className="mt-2 font-display text-2xl font-semibold uppercase text-ink">{clase.categoria}</p>
@@ -2260,6 +2219,47 @@ function Mesa({
         />
         {computo.length === 0 ? <p className="typo-meta mt-2">Todavía no hay ejemplares en el recorrido individual.</p> : null}
       </section>
+
+      {puestos.length > 0 ? (
+        <section>
+          <h2 className="typo-name text-lg">Jueces</h2>
+          {puestos.length % 2 === 0 ? (
+            <p className="typo-meta mt-1 text-flag-red">
+              Hay {puestos.length} jueces. Con un número impar (3 o 5) la mayoría para excusar es más clara.
+            </p>
+          ) : null}
+          <ul className="mt-3 divide-y divide-border overflow-hidden rounded-[12px] border border-border">
+            {puestos.map((puesto) => {
+              const fa = juezFinalizo(clase, puesto, 'formato_a')
+              const vf = juezFinalizo(clase, puesto, 'votacion')
+              const reabrible = faseJuez != null && juezFinalizo(clase, puesto, faseJuez)
+              return (
+                <li key={puesto} className="flex flex-wrap items-center justify-between gap-3 bg-surface px-4 py-3">
+                  <div>
+                    <p className="typo-name text-sm">{nombreJuez(estado, puesto)}</p>
+                    <p className="typo-meta">
+                      Formato A: {fa ? 'finalizado ✓' : 'pendiente'} · Votación final: {vf ? 'finalizada ✓' : 'pendiente'}
+                    </p>
+                  </div>
+                  {reabrible ? (
+                    <button
+                      type="button"
+                      className="typo-meta underline"
+                      onClick={() => {
+                        if (window.confirm(`¿Devolverle la votación al juez ${etiquetaJuez(puesto, estiloDe(estado))} para que la corrija?`)) {
+                          void hacer(() => pistaReabrirVotacion(codigo, clase.id, puesto, digita))
+                        }
+                      }}
+                    >
+                      Reabrir
+                    </button>
+                  ) : null}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ) : null}
     </div>
   )
 }
