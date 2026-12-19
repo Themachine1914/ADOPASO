@@ -1042,6 +1042,40 @@ const BUCKET_EXCUSAS = 'prepista-excusas'
 export interface ArchivoExcusa {
   url: string
   tipo: string
+  ruta: string
+}
+
+/** Pre-pista o mesa: borra una foto o un video de una excusa (del almacenamiento y de la lista). */
+export async function pistaBorrarArchivoPrepista(codigo: string, ruta: string): Promise<void> {
+  const permiso = await supabase.rpc('acceso_prepista_borrar_archivo', { p_codigo: codigo, p_ruta: ruta })
+  if (permiso.error?.code === 'PGRST202' || permiso.error?.code === '42883') {
+    throw new Error('Borrar fotos o videos todavía no está activo en la base de datos.')
+  }
+  if (permiso.error) throw mensaje(permiso.error)
+  const borrado = await supabase.storage.from(BUCKET_EXCUSAS).remove([ruta])
+  if (borrado.error) throw new Error(borrado.error.message)
+  const { error } = await supabase.rpc('acceso_prepista_archivo_borrado', { p_codigo: codigo, p_ruta: ruta })
+  if (error) throw mensaje(error)
+}
+
+/** Pre-pista o mesa: cambia o corrige el montador de este ejemplar (solo en esta inscripción). */
+export async function pistaCambiarMontador(codigo: string, ejemplarId: string, montador: string): Promise<void> {
+  const { error } = await supabase.rpc('acceso_cambiar_montador', {
+    p_codigo: codigo,
+    p_ejemplar: ejemplarId,
+    p_montador: montador,
+  })
+  if (error?.code === 'PGRST202' || error?.code === '42883') {
+    throw new Error('Cambiar el montador todavía no está activo en la base de datos.')
+  }
+  if (error) throw mensaje(error)
+}
+
+/** Pre-pista o mesa: montadores del registro cuyo nombre contiene el texto (sin importar tildes). */
+export async function pistaBuscarMontadores(codigo: string, texto: string): Promise<string[]> {
+  const { data, error } = await supabase.rpc('acceso_buscar_montadores', { p_codigo: codigo, p_texto: texto })
+  if (error) return []
+  return (data ?? []) as string[]
 }
 
 /**
@@ -1107,7 +1141,7 @@ export async function pistaArchivosPrepista(codigo: string, ejemplarId: string):
   if (firmadas.error) throw new Error(firmadas.error.message)
   return lista.flatMap((a, i) => {
     const url = firmadas.data?.[i]?.signedUrl
-    return url ? [{ url, tipo: a.tipo }] : []
+    return url ? [{ url, tipo: a.tipo, ruta: a.ruta }] : []
   })
 }
 

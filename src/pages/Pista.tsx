@@ -32,6 +32,9 @@ import {
   pistaNumeroEjemplar,
   pistaAsistencia,
   pistaArchivosPrepista,
+  pistaBorrarArchivoPrepista,
+  pistaBuscarMontadores,
+  pistaCambiarMontador,
   pistaExcusarPrepista,
   etiquetaAsistencia,
   MAXIMO_ARCHIVO_EXCUSA,
@@ -509,6 +512,7 @@ function PrePista({
               <div>
                 <DatosEjemplar item={item} fecha={fecha} ninos={esNinos(clase)} />
                 {item.asistio === true ? <span className="typo-caption block text-gold">Participante confirmado</span> : null}
+                <CambiarMontador item={item} codigo={codigo} hacer={hacer} ninos={esNinos(clase)} disabled={!abierta} />
                 <ExcusaGuardada item={item} codigo={codigo} />
               </div>
             </div>
@@ -701,9 +705,122 @@ function ExcusarPrepista({
   )
 }
 
+/** Cambiar o corregir el montador (o el participante en jinetes y amazonas) de esta inscripción. */
+function CambiarMontador({
+  item,
+  codigo,
+  hacer,
+  ninos,
+  disabled,
+}: {
+  item: EjemplarPista
+  codigo: string
+  hacer: Hacer
+  ninos: boolean
+  disabled?: boolean
+}) {
+  const quien = ninos ? 'participante' : 'montador'
+  const [abierto, setAbierto] = useState(false)
+  const [texto, setTexto] = useState(item.montador ?? '')
+  const [sugerencias, setSugerencias] = useState<string[]>([])
+  const [guardando, setGuardando] = useState(false)
+
+  useEffect(() => {
+    if (!abierto) return
+    const buscado = texto.trim()
+    if (buscado.length < 2 || buscado.toUpperCase() === (item.montador ?? '').toUpperCase()) {
+      setSugerencias([])
+      return
+    }
+    let vigente = true
+    const espera = window.setTimeout(() => {
+      void pistaBuscarMontadores(codigo, buscado).then((lista) => {
+        if (vigente) setSugerencias(lista.filter((n) => n.toUpperCase() !== buscado.toUpperCase()))
+      })
+    }, 300)
+    return () => {
+      vigente = false
+      window.clearTimeout(espera)
+    }
+  }, [abierto, texto, codigo, item.montador])
+
+  if (!abierto) {
+    return (
+      <button
+        type="button"
+        className="typo-meta mt-1 block underline disabled:opacity-50"
+        disabled={disabled}
+        onClick={() => {
+          setTexto(item.montador ?? '')
+          setAbierto(true)
+        }}
+      >
+        Cambiar {quien}
+      </button>
+    )
+  }
+  return (
+    <div className="mt-2 w-full max-w-md rounded-[10px] border border-border bg-bg p-3">
+      <label className="typo-meta block" htmlFor={`montador-${item.id}`}>
+        {ninos ? 'Participante' : 'Montador'}: elija uno de la lista o corrija el nombre
+      </label>
+      <input
+        id={`montador-${item.id}`}
+        value={texto}
+        onChange={(e) => setTexto(e.target.value)}
+        autoComplete="off"
+        className="mt-1 w-full rounded-[10px] border border-border bg-surface px-3 py-2 uppercase text-ink"
+      />
+      {sugerencias.length > 0 ? (
+        <ul className="mt-1 max-h-48 overflow-y-auto rounded-[10px] border border-border">
+          {sugerencias.map((nombre) => (
+            <li key={nombre}>
+              <button
+                type="button"
+                className="typo-meta w-full px-3 py-2 text-left hover:bg-surface"
+                onClick={() => {
+                  setTexto(nombre)
+                  setSugerencias([])
+                }}
+              >
+                {formatNombre(nombre)}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={guardando}
+          className="typo-btn rounded-[10px] bg-gold px-3 py-2 text-sm text-bg disabled:opacity-50"
+          onClick={() =>
+            void hacer(async () => {
+              setGuardando(true)
+              try {
+                await pistaCambiarMontador(codigo, item.id!, texto)
+                setAbierto(false)
+              } finally {
+                setGuardando(false)
+              }
+            })
+          }
+        >
+          {guardando ? 'Guardando…' : 'Guardar'}
+        </button>
+        <button type="button" className="typo-btn rounded-[10px] border border-border px-3 py-2 text-sm" onClick={() => setAbierto(false)}>
+          Cancelar
+        </button>
+      </div>
+      <p className="typo-caption mt-1">Cambia solo esta inscripción. Déjelo vacío si va sin {quien}.</p>
+    </div>
+  )
+}
+
 /** Nota de la excusa de pre-pista y botón para ver sus fotos y videos. */
 function ExcusaGuardada({ item, codigo }: { item: EjemplarPista; codigo: string }) {
   const [archivos, setArchivos] = useState<ArchivoExcusa[] | null>(null)
+  const [borrando, setBorrando] = useState<string | null>(null)
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   if (item.asistio !== false || !item.excusaPrepista) return null
@@ -714,15 +831,38 @@ function ExcusaGuardada({ item, codigo }: { item: EjemplarPista; codigo: string 
       {cuantos > 0 ? (
         archivos ? (
           <div className="mt-2 flex flex-wrap gap-2">
-            {archivos.map((a) =>
-              a.tipo.startsWith('video/') ? (
-                <video key={a.url} src={a.url} controls playsInline className="max-h-64 max-w-full rounded-[10px]" />
-              ) : (
-                <a key={a.url} href={a.url} target="_blank" rel="noreferrer">
-                  <img src={a.url} alt="Foto de la excusa" className="max-h-64 max-w-full rounded-[10px]" />
-                </a>
-              ),
-            )}
+            {archivos.map((a) => (
+              <div key={a.ruta} className="flex flex-col items-start gap-1">
+                {a.tipo.startsWith('video/') ? (
+                  <video src={a.url} controls playsInline className="max-h-64 max-w-full rounded-[10px]" />
+                ) : (
+                  <a href={a.url} target="_blank" rel="noreferrer">
+                    <img src={a.url} alt="Foto de la excusa" className="max-h-64 max-w-full rounded-[10px]" />
+                  </a>
+                )}
+                <button
+                  type="button"
+                  className="typo-meta text-flag-red underline"
+                  disabled={borrando === a.ruta}
+                  onClick={async () => {
+                    const que = a.tipo.startsWith('video/') ? 'este video' : 'esta foto'
+                    if (!window.confirm(`¿Borrar ${que}? No se puede recuperar.`)) return
+                    setBorrando(a.ruta)
+                    setError(null)
+                    try {
+                      await pistaBorrarArchivoPrepista(codigo, a.ruta)
+                      setArchivos((antes) => (antes ?? []).filter((x) => x.ruta !== a.ruta))
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : 'No se pudo borrar.')
+                    } finally {
+                      setBorrando(null)
+                    }
+                  }}
+                >
+                  {borrando === a.ruta ? 'Borrando…' : 'Borrar'}
+                </button>
+              </div>
+            ))}
             <button type="button" className="typo-meta underline" onClick={() => setArchivos(null)}>
               Ocultar
             </button>
@@ -2097,6 +2237,7 @@ function MesaAsistencia({ clase, codigo, hacer }: { clase: ClasePista; codigo: s
             <span>
               <span className="font-display text-xl font-semibold text-gold">{item.numero}</span>
               <NombreEnPista item={item} ninos={esNinos(clase)} className="ml-2" />
+              <CambiarMontador item={item} codigo={codigo} hacer={hacer} ninos={esNinos(clase)} />
               <ExcusaGuardada item={item} codigo={codigo} />
             </span>
             <div className="flex flex-wrap gap-2">
