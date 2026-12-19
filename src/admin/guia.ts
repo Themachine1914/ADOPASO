@@ -424,6 +424,8 @@ export const GUIA: CategoriaGuia[] = [
           'Anota el Formato A, las excusas y el 1.º al 5.º de cada juez, escribiendo el número. Finalice cada libreta.',
           'En el formato A, con «Pasar a todos los que marcó algún juez» pasan los marcados (según el reglamento basta con un juez); también puede marcar «Pasa» uno por uno.',
           'Al terminar la votación final pulse «Finalizar categoría», luego «Imprimir acta (PDF)» para que firmen los jueces y la mesa técnica, y saque la siguiente categoría a pista.',
+          'Si un juez no eligió algún lugar, se puede finalizar igual: donde no votó, el ejemplar cuenta 6, como en la suma a mano. La pantalla avisa a qué juez le faltó antes de finalizar.',
+          'Si dos ejemplares quedan empatados (misma suma y los mismos lugares), no deja finalizar: es desempate en pista. Pulse «Reabrir» en cada juez, que voten de nuevo y finalice.',
         ],
       },
       {

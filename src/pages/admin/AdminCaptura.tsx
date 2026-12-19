@@ -13,6 +13,7 @@ import {
   etiquetaFase,
   etiquetaJuez,
   faltantesParaFase,
+  avisoSinVoto,
   sinEjemplaresEnCompetencia,
   juezFinalizo,
   mayoriaJueces,
@@ -353,7 +354,7 @@ function Flujo({
       const desierta = !clase.esGranCampeonato && sinEjemplaresEnCompetencia(clase.ejemplares)
       const texto = desierta
         ? `¿Cerrar ${clase.categoria} como desierta? No queda ningún caballo en competencia y no pasa al gran campeonato.`
-        : `¿Finalizar ${clase.categoria}?`
+        : `¿Finalizar ${clase.categoria}?${avisoSinVoto(clase, puestos, estilo)}`
       if (!window.confirm(texto)) return
     }
     const faltan = faltantesParaFase(clase, puestos, destino, estilo)

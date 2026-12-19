@@ -20,6 +20,7 @@ import {
   etiquetaExcusa,
   etiquetaFase,
   faltantesParaFase,
+  avisoSinVoto,
   FASES,
   sinEjemplaresEnCompetencia,
   juezFinalizo,
@@ -1439,7 +1440,7 @@ function Mesa({
                           const desierta = !clase.esGranCampeonato && sinEjemplaresEnCompetencia(clase.ejemplares)
                           const texto = desierta
                             ? `¿Cerrar ${clase.categoria} como desierta? No queda ningún caballo en competencia y no pasa al gran campeonato.`
-                            : `¿Finalizar ${clase.categoria}?`
+                            : `¿Finalizar ${clase.categoria}?${avisoSinVoto(clase, puestos, estiloDe(estado))}`
                           if (!window.confirm(texto)) return
                         }
                         if (abrir(fase.value)) void hacer(() => pistaFase(codigo, clase.id, fase.value, digita))
@@ -1481,7 +1482,7 @@ function Mesa({
                 const desierta = !clase.esGranCampeonato && sinEjemplaresEnCompetencia(clase.ejemplares)
                 const texto = desierta
                   ? `¿Cerrar ${clase.categoria} como desierta? No queda ningún caballo en competencia y no pasa al gran campeonato.`
-                  : `¿Finalizar ${clase.categoria}? Después podrá sacar la siguiente a pista.`
+                  : `¿Finalizar ${clase.categoria}? Después podrá sacar la siguiente a pista.${avisoSinVoto(clase, puestos, estiloDe(estado))}`
                 if (!window.confirm(texto)) return
                 if (abrir('cerrada')) void hacer(() => pistaFase(codigo, clase.id, 'cerrada', digita))
               }}
