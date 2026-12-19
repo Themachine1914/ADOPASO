@@ -56,6 +56,7 @@ import {
   siguienteAccion,
 } from '../lib/competencia'
 import { PasosFlujo } from '../components/PasosFlujo'
+import { PrimerLugarDesierto } from '../components/PrimerLugarDesierto'
 import { NombreEnPista, nombreParticipante } from '../components/NombreEnPista'
 import { formatFechaEmision, formatNombre } from '../lib/format'
 
@@ -367,7 +368,10 @@ function computoDe(clase: ClasePista, puestos: number[]) {
     nombre: (esNinos(clase) ? item.montador : item.nombre) ?? '',
     escogido: item.escogido && !item.excusa,
   }))
-  return (clase.esGranCampeonato ? hojaGranCampeonato : hojaDeComputo)(ejemplares, puestos, votos).sort(
+  const computo = clase.esGranCampeonato
+    ? hojaGranCampeonato(ejemplares, puestos, votos)
+    : hojaDeComputo(ejemplares, puestos, votos, clase.primeroDesierto)
+  return computo.sort(
     (a, b) => (a.puesto ?? 99) - (b.puesto ?? 99) || a.numero - b.numero,
   )
 }
@@ -1851,6 +1855,11 @@ function Mesa({
             </button>
           ) : null}
         </div>
+        {clase.esGranCampeonato ? null : (
+          <div className="mt-4">
+            <PrimerLugarDesierto clase={clase} codigo={codigo} manual={digita} hacer={hacer} />
+          </div>
+        )}
         {cerrada ? (
           <p className="typo-meta mt-2">
             Imprima el acta para que la firmen los jueces y la mesa técnica. En la ventana de impresión puede elegir
@@ -2572,6 +2581,9 @@ function Acta({ clase, estado }: { clase: ClasePista; estado: EstadoPista }) {
       <TablaVotos clase={clase} estado={estado} impresa />
 
       <h2 className="mt-6 text-base font-bold">Hoja de cómputo</h2>
+      {clase.primeroDesierto && !clase.esGranCampeonato ? (
+        <p className="mt-1 text-sm font-semibold">Primer lugar desierto: no hay primero y la categoría no pasa al gran campeonato.</p>
+      ) : null}
       <TablaComputo estilo={estiloDe(estado)} computo={computo} puestos={puestos} impresa gran={clase.esGranCampeonato} />
       {clase.esGranCampeonato ? null : <Narrador clase={clase} estado={estado} computo={computo} impresa />}
 

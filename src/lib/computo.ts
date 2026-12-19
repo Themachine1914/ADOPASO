@@ -107,11 +107,14 @@ interface VotoComputo {
  * Hoja de cómputo: cada juez aporta el número de lugar (1 es mejor); si un juez no lo votó, cuenta
  * SIN_VOTO (6). Entra en el orden todo ejemplar con al menos un voto. Gana la suma más baja; si
  * empatan, gana quien tenga más primeros, luego más segundos… y por último el número menor.
+ * Con el primer lugar desierto, el mejor de la hoja queda 2.º, el siguiente 3.º… (igual que
+ * resultados_competencia en la base).
  */
 export function hojaDeComputo(
   ejemplares: EjemplarComputo[],
   jueces: number[],
   votos: VotoComputo[],
+  primeroDesierto = false,
 ): FilaComputo[] {
   const puestos = new Set<string>(LUGARES_PUESTO)
   const escogidos = ejemplares.filter((e) => e.escogido).sort((a, b) => a.numero - b.numero)
@@ -143,7 +146,7 @@ export function hojaDeComputo(
 
   ordenadas.forEach((fila, indice) => {
     const original = filas.find((item) => item.numero === fila.numero)
-    if (original) original.puesto = indice + 1
+    if (original) original.puesto = indice + 1 + (primeroDesierto ? 1 : 0)
   })
 
   return filas

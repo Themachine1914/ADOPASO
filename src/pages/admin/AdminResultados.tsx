@@ -24,6 +24,7 @@ import {
   type Excusa,
 } from '../../lib/competencia'
 import { formatNombre } from '../../lib/format'
+import { PrimerLugarDesierto } from '../../components/PrimerLugarDesierto'
 
 type Hacer = (accion: () => Promise<void>) => Promise<boolean>
 
@@ -245,6 +246,7 @@ function Votacion({
     enVoto.map((item) => ({ numero: item.numero!, nombre: item.nombre ?? '', escogido: true })),
     puestos,
     clase.votos.map((voto) => ({ juezPuesto: voto.juezPuesto, lugar: voto.lugar, ejemplarNumero: voto.numero })),
+    clase.primeroDesierto,
   ).sort((a, b) => (a.puesto ?? 99) - (b.puesto ?? 99) || a.numero - b.numero)
 
   return (
@@ -254,6 +256,10 @@ function Votacion({
           Esta competencia no tiene jueces con código. Créelos en la competencia, en Códigos de acceso.
         </p>
       ) : null}
+
+      {clase.esGranCampeonato ? null : (
+        <PrimerLugarDesierto clase={clase} codigo={mesa} manual hacer={hacer} />
+      )}
 
       <section>
         <h2 className="typo-name text-lg">Excusar un inscrito</h2>
@@ -426,6 +432,7 @@ function Cierre({
     enVoto.map((item) => ({ numero: item.numero!, nombre: item.nombre ?? '', escogido: true })),
     puestos,
     clase.votos.map((voto) => ({ juezPuesto: voto.juezPuesto, lugar: voto.lugar, ejemplarNumero: voto.numero })),
+    clase.primeroDesierto,
   ).sort((a, b) => (a.puesto ?? 99) - (b.puesto ?? 99) || a.numero - b.numero)
   const excusados = clase.ejemplares.filter((item) => item.excusa)
   const desierta = claseDesierta(clase)
@@ -435,7 +442,9 @@ function Cierre({
       <p className="typo-meta">
         {desierta
           ? 'Categoría desierta. No hay puestos y no pasa al gran campeonato.'
-          : 'Categoría cerrada. El 1.º y el 2.º ya están en el gran campeonato, si su grupo clasifica.'}
+          : clase.primeroDesierto
+            ? 'Categoría cerrada con el primer lugar desierto. No pasa al gran campeonato.'
+            : 'Categoría cerrada. El 1.º y el 2.º ya están en el gran campeonato, si su grupo clasifica.'}
       </p>
       <ul className="space-y-1">
         {computo.map((fila) => (
