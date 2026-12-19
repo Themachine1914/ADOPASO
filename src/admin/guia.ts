@@ -335,6 +335,17 @@ export const GUIA: CategoriaGuia[] = [
         nota: 'Mientras hay algo escrito, la búsqueda se actualiza sola cada 20 segundos. El lugar solo sale cuando la categoría ya está finalizada.',
       },
       {
+        pregunta: '¿Cómo cierro la competencia al terminar el día si falta algo por revisar?',
+        pasos: [
+          'Al final de la pantalla de la competencia, pulse «Cerrar jornada y dejar en revisión» y confirme.',
+          'Se saca todo de pista y los códigos de jueces y pre-pista dejan de entrar en sus tablets.',
+          'Arriba sale el aviso «Jornada cerrada · en revisión» con las categorías que faltan por finalizar y los campeonatos con clasificados sin juzgar.',
+          'Corrija con «Digitar resultados» o «Digitar de respaldo» desde su sesión de administrador; la mesa técnica también puede seguir con su código. Una categoría que no se juzgó se cierra como desierta o se elimina.',
+          'Cuando todo esté finalizado, sincronice en «Resultados». Puede hacerlo días después.',
+        ],
+        nota: '«Volver a abrir» quita la revisión y los códigos vuelven a entrar. «Finalizar competencia» es distinto: apaga todos los códigos, también el de la mesa, y ya no se puede digitar. Al sincronizar, la competencia queda finalizada sola.',
+      },
+      {
         pregunta: '¿Cómo veo los ganadores y los puntos de la competencia?',
         pasos: [
           'En la pantalla de la competencia, baje a «Ganadores y puntos», debajo del buscador.',
@@ -386,7 +397,7 @@ export const GUIA: CategoriaGuia[] = [
           'Para cada juez, elíjalo en la lista y pulse «+ Juez 1», «+ Juez 2»… (hasta cinco).',
           'Cada puesto recibe un código de 8 letras. Pulse «Enviar por WhatsApp» para mandarle el enlace directo (usted elige el contacto), o «Copiar enlace» para pegarlo donde quiera.',
         ],
-        nota: 'No necesitan usuario ni contraseña. Los códigos dejan de funcionar al pulsar «Finalizar competencia». Si quita el código de un juez, se borran también sus votos.',
+        nota: 'No necesitan usuario ni contraseña. Los códigos dejan de funcionar al pulsar «Finalizar competencia»; con «Cerrar jornada y dejar en revisión» solo sigue entrando el de la mesa técnica. Si quita el código de un juez, se borran también sus votos.',
       },
       {
         pregunta: '¿El enlace es por categoría o por persona?',
