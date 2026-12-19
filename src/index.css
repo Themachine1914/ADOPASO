@@ -658,3 +658,15 @@
     transform: translateY(0);
   }
 }
+
+/* Pantalla «En vivo» proyectada: todo un poco más grande en pantallas anchas. */
+@media (min-width: 1280px) {
+  html.modo-pantalla {
+    font-size: 118%;
+  }
+}
+@media (min-width: 1800px) {
+  html.modo-pantalla {
+    font-size: 135%;
+  }
+}
