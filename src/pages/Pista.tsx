@@ -2083,7 +2083,10 @@ function Mesa({
 
       <section className="rounded-[12px] border border-gold/60 bg-surface p-4">
         <p className="typo-label">{clase.esGranCampeonato ? 'Clasificados' : 'Para el narrador · pasan al recorrido individual'}</p>
-        <p className="mt-2 font-display text-3xl font-semibold text-gold">{pasan.join(' · ') || '—'}</p>
+        <p className="mt-2 font-display text-2xl font-semibold uppercase text-ink">{clase.categoria}</p>
+        <p className="mt-1 font-display text-3xl font-semibold text-gold">
+          {pasan.length > 0 ? pasan.join(' · ') : <span className="typo-meta">Todavía no hay números que pasen.</span>}
+        </p>
         {escogen && !clase.esGranCampeonato ? (
           <button type="button" className="typo-meta mt-3 underline" onClick={pasarMarcados}>
             Pasar a todos los que marcó algún juez en el formato A
