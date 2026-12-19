@@ -8,7 +8,7 @@ import {
 } from './campeonato'
 import { enMayusculas } from './format'
 import { normalize } from './normalize'
-import { etiquetaLugarGran, lugaresCapturados, lugaresGranCampeonato, LUGARES_PUESTO } from './computo'
+import { etiquetaLugarGran, hojaDeComputo, lugaresCapturados, lugaresGranCampeonato, LUGARES_PUESTO, SIN_VOTO } from './computo'
 import { nombreAncestro } from './genealogia'
 import { valorModalidadRegistro } from './registro'
 import { supabase } from './supabase'
@@ -1205,14 +1205,70 @@ export function faltantesParaFase(
       const votados = new Set(propios.map((voto) => voto.lugar))
       const sinVotar = LUGARES_PUESTO.slice(0, lugares).filter((lugar) => !votados.has(lugar))
       if (sinVotar.length > 0) {
-        faltan.push(`Al juez ${j(puesto)} le falta votar ${sinVotar.map((lugar) => `${lugar}.º`).join(', ')}.`)
+        // En vivo, si un juez no eligió, el ejemplar cuenta 6 (se avisa al finalizar). Al digitar
+        // resultados después de la competencia sí hace falta la votación completa.
+        if (clase.modoCaptura === 'resultados') {
+          faltan.push(`Al juez ${j(puesto)} le falta votar ${sinVotar.map((lugar) => `${lugar}.º`).join(', ')}.`)
+        }
       } else if (!juezFinalizo(clase, puesto, 'votacion')) {
         faltan.push(`El juez ${j(puesto)} no ha finalizado su votación final.`)
       }
     }
+    if (clase.modoCaptura !== 'resultados') {
+      const empate = empateEnComputo(clase, jueces)
+      if (empate) faltan.push(empate)
+    }
   }
 
   return faltan
+}
+
+/**
+ * Empate técnico: misma suma y mismos lugares (igual cantidad de primeros, segundos…). No se
+ * desempata por número: se vuelve a juzgar en pista. Solo cuenta si toca del 1.º al 5.º puesto.
+ */
+export function empateEnComputo(clase: ClasePista, jueces: number[]): string | null {
+  if (clase.esGranCampeonato || jueces.length === 0) return null
+  const ejemplares = clase.ejemplares
+    .filter((item) => item.numero != null)
+    .map((item) => ({
+      numero: item.numero!,
+      nombre: item.nombre ?? '',
+      escogido: item.escogido && item.asistio !== false && !item.excusa,
+    }))
+  const votos = clase.votos.map((v) => ({ juezPuesto: v.juezPuesto, lugar: v.lugar, ejemplarNumero: v.numero }))
+  const filas = hojaDeComputo(ejemplares, jueces, votos)
+    .filter((fila) => fila.total != null && fila.puesto != null)
+    .sort((a, b) => (a.puesto ?? 0) - (b.puesto ?? 0))
+  const lugares = (fila: (typeof filas)[number]) =>
+    [1, 2, 3, 4, 5].map((lugar) => fila.porJuez.filter((n) => n === lugar).length).join(',')
+  for (let i = 1; i < filas.length; i += 1) {
+    const antes = filas[i - 1]
+    const fila = filas[i]
+    if ((antes.puesto ?? 99) > LUGARES_PUESTO.length) break
+    if (antes.total === fila.total && lugares(antes) === lugares(fila)) {
+      const empatados = filas.filter((f) => f.total === antes.total && lugares(f) === lugares(antes)).map((f) => f.numero)
+      return `Empate entre los números ${empatados.join(' y ')} (${antes.total} puntos y los mismos lugares). Desempate en pista: pulse «Reabrir» en cada juez para que voten de nuevo.`
+    }
+  }
+  return null
+}
+
+/** Jueces a los que les faltan lugares en la votación final; donde no votaron cuenta 6. */
+export function avisoSinVoto(clase: ClasePista, jueces: number[], estilo: EstiloJueces = 'numero'): string {
+  if (clase.esGranCampeonato || clase.modoCaptura === 'resultados') return ''
+  const enFinal = clase.ejemplares.filter(
+    (item) => item.numero != null && item.escogido && item.asistio !== false && !item.excusa,
+  ).length
+  const lugares = LUGARES_PUESTO.slice(0, Math.min(LUGARES_PUESTO.length, enFinal))
+  const lineas = jueces.flatMap((puesto) => {
+    const votados = new Set(clase.votos.filter((v) => v.juezPuesto === puesto).map((v) => v.lugar))
+    const faltan = lugares.filter((lugar) => !votados.has(lugar))
+    return faltan.length > 0
+      ? [`Al juez ${etiquetaJuez(puesto, estilo)} le falta votar ${faltan.map((lugar) => `${lugar}.º`).join(', ')}.`]
+      : []
+  })
+  return lineas.length > 0 ? `\n\n${lineas.join(' ')} Donde un juez no votó, el ejemplar cuenta ${SIN_VOTO}.` : ''
 }
 
 /** Texto corto de lo que sigue, para que la mesa y el administrador sepan cómo avanzar. */
