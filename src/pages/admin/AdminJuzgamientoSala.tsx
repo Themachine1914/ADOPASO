@@ -128,7 +128,7 @@ export function AdminJuzgamientoSala() {
 
       {sala.esGranCampeonato ? (
         <p className="typo-lead rounded-[12px] border border-gold/40 bg-surface px-4 py-4">
-          Este gran campeonato se vota en la pista o con «Introducir datos manual». Aquí solo se consulta la hoja de cómputo.
+          Este gran campeonato se vota en la pista o con «Digitar de respaldo». Aquí solo se consulta la hoja de cómputo.
         </p>
       ) : (
       <>

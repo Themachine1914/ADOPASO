@@ -45,7 +45,9 @@ import {
   type EstiloJueces,
   type Excusa,
   type Fase,
+  siguienteAccion,
 } from '../lib/competencia'
+import { PasosFlujo } from '../components/PasosFlujo'
 import { formatFechaEmision, formatNombre } from '../lib/format'
 
 const GUARDADO = 'adopaso-pista-codigo'
@@ -79,7 +81,7 @@ export function Pista() {
 function Marco({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-bg px-4 py-6 text-ink print:hidden">
-      <div className="mx-auto max-w-3xl">{children}</div>
+      <div className="mx-auto max-w-5xl">{children}</div>
     </div>
   )
 }
@@ -236,6 +238,10 @@ function Sala({ codigo, onSalir }: { codigo: string; onSalir: () => void }) {
                   {etiquetaFase(activa.fase)}
                   {activa.fase !== 'cerrada' ? ' · No se cambia de categoría hasta que la mesa técnica la finalice.' : ''}
                 </p>
+                <div className="mt-3">
+                  <PasosFlujo clase={activa} />
+                </div>
+                <p className="typo-meta mt-2">{siguienteAccion({ ...activa, enPista: activa.fase !== 'cerrada' })}</p>
               </div>
             ) : null}
 
@@ -352,7 +358,7 @@ function Boton({
 function AvisoCapturaManual() {
   return (
     <p className="typo-lead mt-6 rounded-[12px] border border-gold/40 bg-surface px-4 py-4">
-      Esta categoría se está capturando a mano. Los puestos no pueden modificarla.
+      La mesa técnica está digitando esta categoría. Usted puede ver el paso, pero no modificarla.
     </p>
   )
 }
@@ -365,7 +371,34 @@ function AvisoResultados() {
   )
 }
 
+function ListaSoloLectura({ clase }: { clase: ClasePista }) {
+  const lista = numerados(clase)
+  return (
+    <ul className="mt-4 divide-y divide-border overflow-hidden rounded-[12px] border border-border">
+      {lista.map((item) => (
+        <li key={item.id ?? item.numero} className="flex items-center justify-between gap-3 bg-surface px-4 py-3">
+          <span>
+            <span className="font-display text-xl font-semibold text-gold">{item.numero}</span>
+            <span className="typo-name ml-2 text-sm">{formatNombre(item.nombre)}</span>
+          </span>
+          <span className="typo-caption">
+            {item.asistio === true ? 'Confirmado' : item.asistio === false ? 'No asistió' : 'Sin marcar'}
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 function PrePista({ clase, codigo, hacer }: { clase: ClasePista; codigo: string; hacer: Hacer }) {
+  if (clase.modoCaptura === 'manual') {
+    return (
+      <section>
+        <AvisoCapturaManual />
+        <ListaSoloLectura clase={clase} />
+      </section>
+    )
+  }
   const abierta = clase.fase === 'prepista' || clase.fase === 'formato_a'
   const lista = numerados(clase)
   const presentes = lista.filter((item) => item.asistio === true).length
@@ -874,15 +907,17 @@ function GranCampeonato({
                   {clase.fase === 'inscripcion' ? (
                     <button
                       type="button"
-                      disabled={enCurso != null || caballos.length === 0 || clase.modoCaptura === 'manual'}
+                      disabled={enCurso != null || caballos.length === 0}
                       className="typo-btn rounded-[10px] bg-gold px-4 py-3 text-bg disabled:opacity-50"
-                      onClick={() => void hacer(() => pistaAbrirGran(codigo, clase.id))}
+                      onClick={() => void hacer(() => pistaAbrirGran(codigo, clase.id, true))}
                     >
-                      Votar
+                      Digitar
                     </button>
                   ) : null}
                 </div>
-                {clase.modoCaptura === 'manual' && clase.fase === 'inscripcion' ? <AvisoCapturaManual /> : null}
+                {clase.fase === 'inscripcion' ? (
+                  <p className="typo-caption mt-2">La mesa digita el recorrido y la votación de cada juez.</p>
+                ) : null}
                 <ul className="mt-2 space-y-1">
                   {caballos.map((item) => (
                     <li key={item.id ?? item.numero} className="typo-meta">
@@ -930,20 +965,19 @@ function ElegirCategoria({ estado, codigo, hacer }: { estado: EstadoPista; codig
           {pendientes.map((clase) => (
             <option key={clase.id} value={clase.id}>
               {clase.categoria}
-              {clase.modoCaptura === 'manual' ? ' · introducir datos manual' : ''} · {numerados(clase).length} ejemplares
+              {clase.modoCaptura === 'manual' ? ' · digitación de la mesa' : ''} · {numerados(clase).length} ejemplares
             </option>
           ))}
         </select>
         <button
           type="button"
-          disabled={!valor || preguntar || claseElegida?.modoCaptura === 'manual'}
+          disabled={!valor || preguntar}
           className="typo-btn rounded-[10px] bg-gold px-4 py-3 text-bg disabled:opacity-50"
           onClick={() => setPreguntar(true)}
         >
           Sacar a pista
         </button>
       </div>
-      {claseElegida?.modoCaptura === 'manual' ? <AvisoCapturaManual /> : null}
       {preguntar && claseElegida ? (
         <div role="alertdialog" className="mt-4 rounded-[12px] border border-gold bg-bg p-4">
           <p className="typo-name text-base">¿{claseElegida.categoria} lleva Formato A?</p>
@@ -957,8 +991,8 @@ function ElegirCategoria({ estado, codigo, hacer }: { estado: EstadoPista; codig
               className="typo-btn rounded-[10px] bg-gold px-4 py-2 text-bg"
               onClick={() =>
                 void hacer(async () => {
-                  await pistaElegirClase(codigo, claseElegida.id)
-                  await pistaLlevaFormatoA(codigo, claseElegida.id, true)
+                  await pistaElegirClase(codigo, claseElegida.id, true)
+                  await pistaLlevaFormatoA(codigo, claseElegida.id, true, true)
                   setPreguntar(false)
                 })
               }
@@ -970,8 +1004,8 @@ function ElegirCategoria({ estado, codigo, hacer }: { estado: EstadoPista; codig
               className="typo-btn rounded-[10px] border border-gold px-4 py-2 text-gold"
               onClick={() =>
                 void hacer(async () => {
-                  await pistaElegirClase(codigo, claseElegida.id)
-                  await pistaLlevaFormatoA(codigo, claseElegida.id, false)
+                  await pistaElegirClase(codigo, claseElegida.id, true)
+                  await pistaLlevaFormatoA(codigo, claseElegida.id, false, true)
                   setPreguntar(false)
                 })
               }
@@ -1100,15 +1134,15 @@ function Mesa({
         if (!item.id) continue
         const marcado = clase.formatoA.some((m) => m.numero === item.numero)
         const debe = marcado && enPista(item)
-        if (debe !== item.escogido) await pistaEscoger(codigo, item.id, debe)
+        if (debe !== item.escogido) await pistaEscoger(codigo, item.id, debe, digita)
       }
     })
   }
 
   const faseJuez: 'formato_a' | 'votacion' | null =
     clase.fase === 'formato_a' ? 'formato_a' : clase.fase === 'votacion' ? 'votacion' : null
+  const digita = clase.modoCaptura !== 'en_vivo'
 
-  if (clase.modoCaptura === 'manual') return <AvisoCapturaManual />
   if (clase.modoCaptura === 'resultados') return <AvisoResultados />
 
   return (
@@ -1127,7 +1161,7 @@ function Mesa({
                     clase.fase === 'individual'
                       ? '¿Habilitar Formato A? La categoría vuelve al Formato A y los jueces escogen quién pasa.'
                       : '¿Habilitar Formato A en esta categoría?'
-                  if (window.confirm(texto)) void hacer(() => pistaLlevaFormatoA(codigo, clase.id, true))
+                  if (window.confirm(texto)) void hacer(() => pistaLlevaFormatoA(codigo, clase.id, true, digita))
                 }}
               >
                 Habilitar Formato A
@@ -1139,7 +1173,7 @@ function Mesa({
                 className="ml-3 underline"
                 onClick={() => {
                   if (window.confirm('¿Quitar el Formato A? Pasarán todos los confirmados en pre-pista.')) {
-                    void hacer(() => pistaLlevaFormatoA(codigo, clase.id, false))
+                    void hacer(() => pistaLlevaFormatoA(codigo, clase.id, false, digita))
                   }
                 }}
               >
@@ -1168,7 +1202,7 @@ function Mesa({
                           return
                         }
                         if (fase.value === 'cerrada' && !window.confirm(`¿Finalizar ${clase.categoria}?`)) return
-                        if (abrir(fase.value)) void hacer(() => pistaFase(codigo, clase.id, fase.value))
+                        if (abrir(fase.value)) void hacer(() => pistaFase(codigo, clase.id, fase.value, digita))
                       }}
                       className={[
                         'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-sm font-semibold',
@@ -1205,7 +1239,7 @@ function Mesa({
               className="typo-btn rounded-[10px] bg-gold px-4 py-2.5 text-bg"
               onClick={() => {
                 if (!window.confirm(`¿Finalizar ${clase.categoria}? Después podrá sacar la siguiente a pista.`)) return
-                if (abrir('cerrada')) void hacer(() => pistaFase(codigo, clase.id, 'cerrada'))
+                if (abrir('cerrada')) void hacer(() => pistaFase(codigo, clase.id, 'cerrada', digita))
               }}
             >
               Finalizar categoría
@@ -1252,7 +1286,7 @@ function Mesa({
                       className="typo-meta underline"
                       onClick={() => {
                         if (window.confirm(`¿Devolverle la votación al juez ${etiquetaJuez(puesto, estiloDe(estado))} para que la corrija?`)) {
-                          void hacer(() => pistaReabrirVotacion(codigo, clase.id, puesto))
+                          void hacer(() => pistaReabrirVotacion(codigo, clase.id, puesto, digita))
                         }
                       }}
                     >
@@ -1333,7 +1367,7 @@ function Mesa({
                         aria-label={`Pasa el ${item.numero}`}
                         checked={item.escogido}
                         disabled={!escogen || !enPista(item)}
-                        onChange={(e) => void hacer(() => pistaEscoger(codigo, item.id!, e.target.checked))}
+                        onChange={(e) => void hacer(() => pistaEscoger(codigo, item.id!, e.target.checked, digita))}
                       />
                     </td>
                     <td className="px-3 py-2">
@@ -1354,12 +1388,34 @@ function Mesa({
           </table>
         </div>
         <p className="typo-meta mt-2">
-          Las excusas las votan los jueces desde su pantalla. Queda excusado con {mayoriaJueces(puestos.length)} de{' '}
-          {puestos.length} votos.
+          {digita
+            ? `Anote la excusa de cada juez. Queda excusado con ${mayoriaJueces(puestos.length)} de ${puestos.length} votos.`
+            : `Las excusas las votan los jueces desde su pantalla. Queda excusado con ${mayoriaJueces(puestos.length)} de ${puestos.length} votos.`}
         </p>
       </section>
 
-      <TablaVotos clase={clase} estado={estado} />
+      {clase.fase === 'prepista' || clase.fase === 'formato_a' ? (
+        <MesaAsistencia clase={clase} codigo={codigo} hacer={hacer} />
+      ) : null}
+      {clase.fase === 'prepista' ? <AsignarNumeros clase={clase} codigo={codigo} hacer={hacer} /> : null}
+      {clase.fase === 'formato_a' ? <MesaFormatoA clase={clase} estado={estado} codigo={codigo} hacer={hacer} /> : null}
+      {clase.fase === 'formato_a' || clase.fase === 'individual' || clase.fase === 'votacion' ? (
+        <MesaExcusas clase={clase} estado={estado} codigo={codigo} hacer={hacer} />
+      ) : null}
+
+      <TablaVotos
+        clase={clase}
+        estado={estado}
+        onVotar={
+          clase.fase === 'votacion'
+            ? (puesto, lugar, numero) => pistaVotar(codigo, clase.id, lugar, numero, true, puesto)
+            : undefined
+        }
+        hacer={hacer}
+      />
+      {clase.fase === 'votacion' || clase.fase === 'formato_a' ? (
+        <MesaLibretas clase={clase} estado={estado} codigo={codigo} hacer={hacer} />
+      ) : null}
 
       <section>
         <h2 className="typo-name text-lg">Hoja de cómputo</h2>
@@ -1376,11 +1432,266 @@ function Mesa({
   )
 }
 
-function TablaVotos({ clase, estado, impresa }: { clase: ClasePista; estado: EstadoPista; impresa?: boolean }) {
+function CasillaNumero({
+  valor,
+  disabled,
+  etiqueta,
+  onGuardar,
+}: {
+  valor: number | null
+  disabled?: boolean
+  etiqueta: string
+  onGuardar: (numero: number | null) => Promise<void>
+}) {
+  const [texto, setTexto] = useState(valor?.toString() ?? '')
+  useEffect(() => setTexto(valor?.toString() ?? ''), [valor])
+  return (
+    <input
+      aria-label={etiqueta}
+      inputMode="numeric"
+      disabled={disabled}
+      value={texto}
+      onChange={(e) => setTexto(e.target.value.replace(/\D/g, '').slice(0, 4))}
+      onBlur={() => {
+        const numero = texto ? Number(texto) : null
+        if (numero === valor || (numero == null && valor == null)) return
+        void onGuardar(numero)
+      }}
+      className="w-16 rounded-[8px] border border-border bg-bg px-2 py-2 text-center font-display text-lg font-semibold text-gold disabled:opacity-50"
+    />
+  )
+}
+
+function MesaAsistencia({ clase, codigo, hacer }: { clase: ClasePista; codigo: string; hacer: Hacer }) {
+  const lista = numerados(clase)
+  const presentes = lista.filter((item) => item.asistio === true).length
+  return (
+    <section>
+      <h2 className="typo-name text-lg">Asistencia</h2>
+      <p className="typo-meta mt-1">
+        {presentes} de {lista.length} confirmados. La mesa marca quién está en pista.
+      </p>
+      <ul className="mt-3 divide-y divide-border overflow-hidden rounded-[12px] border border-border">
+        {lista.map((item) => (
+          <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 bg-surface px-4 py-3">
+            <span>
+              <span className="font-display text-xl font-semibold text-gold">{item.numero}</span>
+              <span className="typo-name ml-2 text-sm">{formatNombre(item.nombre)}</span>
+            </span>
+            <div className="flex gap-2">
+              <Boton
+                activo={item.asistio === true}
+                onClick={() => void hacer(() => pistaAsistencia(codigo, item.id!, item.asistio === true ? null : true))}
+              >
+                Confirmado
+              </Boton>
+              <Boton
+                activo={item.asistio === false}
+                onClick={() => void hacer(() => pistaAsistencia(codigo, item.id!, item.asistio === false ? null : false))}
+              >
+                No asistió
+              </Boton>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function MesaFormatoA({
+  clase,
+  estado,
+  codigo,
+  hacer,
+}: {
+  clase: ClasePista
+  estado: EstadoPista
+  codigo: string
+  hacer: Hacer
+}) {
   const puestos = estado.jueces.map((j) => j.puesto)
+  const lista = numerados(clase).filter(enPista)
+  return (
+    <section>
+      <h2 className="typo-name text-lg">Formato A de cada juez</h2>
+      <p className="typo-meta mt-1">Marque hasta {MAXIMO_FORMATO_A} números por juez y finalice su libreta.</p>
+      <div className="mt-3 overflow-x-auto rounded-[12px] border border-border">
+        <table className="w-full min-w-[28rem] text-left text-sm">
+          <thead className="typo-caption">
+            <tr className="border-b border-border">
+              <th className="px-3 py-2">Ejemplar</th>
+              {puestos.map((puesto) => (
+                <th key={puesto} className="px-3 py-2">
+                  {nombreJuez(estado, puesto)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {lista.map((item) => (
+              <tr key={item.id}>
+                <td className="px-3 py-2">
+                  <span className="font-display text-xl font-semibold text-gold">{item.numero}</span>
+                  <span className="typo-name ml-2 text-sm">{formatNombre(item.nombre)}</span>
+                </td>
+                {puestos.map((puesto) => {
+                  const marcado = clase.formatoA.some((marca) => marca.juezPuesto === puesto && marca.numero === item.numero)
+                  const propios = clase.formatoA.filter((marca) => marca.juezPuesto === puesto).length
+                  const finalizado = juezFinalizo(clase, puesto, 'formato_a')
+                  return (
+                    <td key={puesto} className="px-3 py-2">
+                      <input
+                        type="checkbox"
+                        aria-label={`${nombreJuez(estado, puesto)} marca el ${item.numero}`}
+                        checked={marcado}
+                        disabled={finalizado || (!marcado && propios >= MAXIMO_FORMATO_A)}
+                        onChange={() =>
+                          void hacer(() => pistaFormatoA(codigo, clase.id, item.numero!, !marcado, true, puesto))
+                        }
+                      />
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )
+}
+
+function MesaExcusas({
+  clase,
+  estado,
+  codigo,
+  hacer,
+}: {
+  clase: ClasePista
+  estado: EstadoPista
+  codigo: string
+  hacer: Hacer
+}) {
+  const puestos = estado.jueces.map((j) => j.puesto)
+  const lista = numerados(clase).filter((item) => item.asistio !== false)
+  if (puestos.length === 0) return null
+  return (
+    <section>
+      <h2 className="typo-name text-lg">Excusas de cada juez</h2>
+      <ul className="mt-3 divide-y divide-border overflow-hidden rounded-[12px] border border-border">
+        {lista.map((item) => (
+          <li key={item.id} className="bg-surface px-4 py-3">
+            <p>
+              <span className="font-display text-xl font-semibold text-gold">{item.numero}</span>
+              <span className="typo-name ml-2 text-sm">{formatNombre(item.nombre)}</span>
+              {item.excusa ? <span className="typo-caption ml-2 text-flag-red">{etiquetaExcusa(item.excusa)}</span> : null}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {puestos.map((puesto) => {
+                const voto = clase.excusasVotos.find((itemVoto) => itemVoto.juezPuesto === puesto && itemVoto.numero === item.numero)
+                const faseJuez = clase.fase === 'votacion' ? 'votacion' : clase.fase === 'formato_a' ? 'formato_a' : null
+                const bloqueado = faseJuez != null && juezFinalizo(clase, puesto, faseJuez)
+                return (
+                  <label key={puesto} className="typo-caption">
+                    {etiquetaJuez(puesto, estiloDe(estado))}
+                    <select
+                      aria-label={`Excusa de ${nombreJuez(estado, puesto)} para el ${item.numero}`}
+                      value={voto?.motivo ?? ''}
+                      disabled={bloqueado}
+                      onChange={(e) => {
+                        const motivo = (e.target.value || null) as Excusa | null
+                        void hacer(() => pistaExcusaVoto(codigo, clase.id, item.numero!, motivo, true, puesto))
+                      }}
+                      className="mt-1 block rounded-[8px] border border-border bg-bg px-2 py-2 text-ink"
+                    >
+                      <option value="">No excusar</option>
+                      {EXCUSAS.map((excusa) => (
+                        <option key={excusa.value} value={excusa.value}>
+                          {excusa.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )
+              })}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function MesaLibretas({
+  clase,
+  estado,
+  codigo,
+  hacer,
+}: {
+  clase: ClasePista
+  estado: EstadoPista
+  codigo: string
+  hacer: Hacer
+}) {
+  const puestos = estado.jueces.map((j) => j.puesto)
+  const fase = clase.fase === 'votacion' ? 'votacion' : 'formato_a'
+  return (
+    <div className="flex flex-wrap gap-2">
+      {puestos.map((puesto) => {
+        const finalizado = juezFinalizo(clase, puesto, fase)
+        return finalizado ? (
+          <button
+            key={puesto}
+            type="button"
+            className="typo-meta underline"
+            onClick={() => void hacer(() => pistaReabrirVotacion(codigo, clase.id, puesto, true))}
+          >
+            Reabrir {etiquetaJuez(puesto, estiloDe(estado))}
+          </button>
+        ) : (
+          <button
+            key={puesto}
+            type="button"
+            className="typo-btn rounded-[10px] border border-gold px-3 py-2 text-gold"
+            onClick={() => {
+              if (!window.confirm(`¿Finalizar la libreta de ${nombreJuez(estado, puesto)}?`)) return
+              void hacer(() => pistaFinalizarVotacion(codigo, clase.id, true, puesto))
+            }}
+          >
+            Finalizar {etiquetaJuez(puesto, estiloDe(estado))}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function TablaVotos({
+  clase,
+  estado,
+  impresa,
+  onVotar,
+  hacer,
+}: {
+  clase: ClasePista
+  estado: EstadoPista
+  impresa?: boolean
+  onVotar?: (puesto: number, lugar: string, numero: number | null) => Promise<void>
+  hacer?: Hacer
+}) {
+  const puestos = estado.jueces.map((j) => j.puesto)
+  const enFinal = numerados(clase).filter((item) => item.escogido && item.asistio !== false && !item.excusa)
+  const lugares = (clase.esGranCampeonato ? LUGARES_GRAN : LUGARES_PUESTO).slice(
+    0,
+    Math.max(1, Math.min(clase.esGranCampeonato ? LUGARES_GRAN.length : LUGARES_PUESTO.length, enFinal.length || 1)),
+  )
   return (
     <section>
       <h2 className={impresa ? 'mt-6 text-base font-bold' : 'typo-name text-lg'}>Votación final</h2>
+      {onVotar ? (
+        <p className="typo-meta mt-1">Escriba el número de cada lugar. Un número no se repite en la misma libreta.</p>
+      ) : null}
       {puestos.length === 0 ? (
         <p className="typo-meta mt-2">La competencia todavía no tiene jueces con código.</p>
       ) : (
@@ -1397,16 +1708,29 @@ function TablaVotos({ clase, estado, impresa }: { clase: ClasePista; estado: Est
               </tr>
             </thead>
             <tbody className={impresa ? '' : 'divide-y divide-border'}>
-              {(clase.esGranCampeonato ? LUGARES_GRAN : LUGARES_PUESTO).map((lugar) => (
+              {(onVotar ? lugares : clase.esGranCampeonato ? LUGARES_GRAN : LUGARES_PUESTO).map((lugar) => (
                 <tr key={lugar}>
                   <th className={impresa ? CELDA_IMPRESA : 'px-3 py-2 text-left'}>
                     {clase.esGranCampeonato ? ETIQUETA_GRAN[lugar as (typeof LUGARES_GRAN)[number]] : `${lugar}.º`}
                   </th>
-                  {puestos.map((p) => (
-                    <td key={p} className={impresa ? CELDA_IMPRESA : 'px-3 py-2 font-semibold'}>
-                      {clase.votos.find((v) => v.juezPuesto === p && v.lugar === lugar)?.numero ?? ''}
-                    </td>
-                  ))}
+                  {puestos.map((p) => {
+                    const actual = clase.votos.find((v) => v.juezPuesto === p && v.lugar === lugar)?.numero ?? null
+                    const cerrado = juezFinalizo(clase, p, 'votacion')
+                    return (
+                      <td key={p} className={impresa ? CELDA_IMPRESA : 'px-3 py-2 font-semibold'}>
+                        {onVotar && hacer && !impresa ? (
+                          <CasillaNumero
+                            valor={actual}
+                            disabled={cerrado}
+                            etiqueta={`${lugar} de ${nombreJuez(estado, p)}`}
+                            onGuardar={(numero) => hacer(() => onVotar(p, lugar, numero))}
+                          />
+                        ) : (
+                          (actual ?? '')
+                        )}
+                      </td>
+                    )
+                  })}
                 </tr>
               ))}
             </tbody>
