@@ -30,7 +30,8 @@ function hora(iso: string | null): string {
 function fechaLarga(iso: string): string {
   if (!iso) return ''
   const d = new Date(`${iso}T12:00:00`)
-  return d.toLocaleDateString('es-DO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  const texto = d.toLocaleDateString('es-DO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  return texto.charAt(0).toLocaleUpperCase('es-DO') + texto.slice(1)
 }
 
 const FASE_ETIQUETA: Record<ClaseVivo['fase'], string> = {
@@ -176,7 +177,7 @@ function Encabezado({
                     FINALIZADA
                   </span>
                 )}
-                <span className="typo-caption capitalize">{fechaLarga(competencia.fecha)}</span>
+                <span className="typo-caption">{fechaLarga(competencia.fecha)}</span>
               </div>
               <h1 className={`${pantalla ? 'typo-section' : 'typo-page'} mt-2 truncate`}>{competencia.nombre}</h1>
               {competencia.lugar && <p className="typo-meta mt-1">{competencia.lugar}</p>}
@@ -502,7 +503,7 @@ function TablaVotos({ clase, estilo, compacta = false }: { clase: ClaseVivo; est
             <th className="typo-label px-3 py-2.5">Ejemplar</th>
             {clase.jueces.map((j) => (
               <th key={j} className="typo-label px-2 py-2.5 text-center">
-                {compacta ? etiquetaJuez(j, estilo) : nombreJuez(j, estilo)}
+                {compacta ? `J${etiquetaJuez(j, estilo)}` : nombreJuez(j, estilo)}
               </th>
             ))}
             <th className="typo-label px-3 py-2.5 text-center">Suma</th>
@@ -752,7 +753,7 @@ function VistaPantalla({ datos }: { datos: DatosEnVivo }) {
         {enPista.length === 0 ? (
           <Vacio texto="En espera de la siguiente categoría." />
         ) : (
-          <div className={`mt-4 grid gap-5 ${enPista.length > 1 ? '2xl:grid-cols-2' : ''}`}>
+          <div className={`mt-4 grid gap-5 ${enPista.length > 1 ? 'lg:grid-cols-2' : ''}`}>
             {enPista.map((c) => (
               <TarjetaEnPista key={c.id} clase={c} estilo={estilo} />
             ))}
