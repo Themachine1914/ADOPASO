@@ -27,6 +27,22 @@ export function sinVotoGran(enFinal: number): number {
   return lugaresGranCampeonato(enFinal).length
 }
 
+/** En la hoja, ese juez marcó No contempló: el ejemplar no lleva nada de esa libreta. */
+export const NO_CONTEMPLO = -1
+
+/** Texto de la casilla de un juez. No contempló no entra en la suma. */
+export function textoNotaComputo(
+  nota: number | null,
+  total: number | null,
+  gran: boolean,
+  enFinal: number,
+): string {
+  if (nota === NO_CONTEMPLO) return 'No contempló'
+  if (nota != null) return String(nota)
+  if (total == null) return ''
+  return String(gran ? sinVotoGran(enFinal) : SIN_VOTO)
+}
+
 export const ETIQUETA_GRAN: Record<(typeof LUGARES_GRAN)[number], string> = {
   GC: 'Gran campeón',
   GCR: 'Gran campeón reservado',
@@ -83,7 +99,8 @@ interface EjemplarComputo {
 interface VotoComputo {
   juezPuesto: number
   lugar: string
-  ejemplarNumero: number
+  /** Nulo cuando el juez marcó No contempló en ese lugar. */
+  ejemplarNumero: number | null
 }
 
 /**
@@ -168,7 +185,10 @@ export function lugaresCapturados(
   return mapa
 }
 
-/** Hoja del gran campeonato. 0 es el primer lugar y 1 el segundo. Con dos ejemplares solo entran esos dos. */
+/**
+ * Hoja del gran campeonato. 0 es el primer lugar y 1 el segundo. Con dos ejemplares solo entran esos dos.
+ * Si un juez marcó No contempló, el ejemplar que no colocó no suma nada de ese juez.
+ */
 export function hojaGranCampeonato(
   ejemplares: EjemplarComputo[],
   jueces: number[],
@@ -177,6 +197,12 @@ export function hojaGranCampeonato(
   const escogidos = ejemplares.filter((e) => e.escogido).sort((a, b) => a.numero - b.numero)
   const lugares = lugaresGranCampeonato(escogidos.length)
   const sinVoto = sinVotoGran(escogidos.length)
+  const lugaresVoto = new Set<string>(lugares)
+  const noContemplo = new Set(
+    jueces.filter((puesto) =>
+      votos.some((voto) => voto.juezPuesto === puesto && voto.ejemplarNumero == null && lugaresVoto.has(voto.lugar)),
+    ),
+  )
 
   const filas: FilaComputo[] = escogidos.map((ejemplar) => {
     const porJuez = jueces.map((puesto) => {
@@ -186,10 +212,13 @@ export function hojaGranCampeonato(
           v.ejemplarNumero === ejemplar.numero &&
           lugares.includes(v.lugar as (typeof LUGARES_GRAN)[number]),
       )
-      return voto ? RANGO_GRAN[voto.lugar as keyof typeof RANGO_GRAN] : null
+      if (voto) return RANGO_GRAN[voto.lugar as keyof typeof RANGO_GRAN]
+      return noContemplo.has(puesto) ? NO_CONTEMPLO : null
     })
-    const votado = jueces.length > 0 && porJuez.some((n) => n != null)
-    const total = votado ? porJuez.reduce<number>((suma, n) => suma + (n ?? sinVoto), 0) : null
+    const votado = jueces.length > 0 && porJuez.some((n) => n != null && n !== NO_CONTEMPLO)
+    const total = votado
+      ? porJuez.reduce<number>((suma, n) => suma + (n == null ? sinVoto : n === NO_CONTEMPLO ? 0 : n), 0)
+      : null
     return { numero: ejemplar.numero, nombre: ejemplar.nombre, porJuez, total, completo: votado, puesto: null }
   })
 

@@ -40,7 +40,8 @@ export interface VotoJuez {
   id: string
   juezPuesto: number
   lugar: LugarF2
-  ejemplarNumero: number
+  /** Nulo cuando el juez marcó No contempló en ese lugar. */
+  ejemplarNumero: number | null
 }
 
 export interface JuezCatalogo {
@@ -220,7 +221,7 @@ export async function cargarSala(id: string): Promise<SalaJuzgamiento | null> {
       id: String(row.id),
       juezPuesto: Number(row.juez_puesto),
       lugar: String(row.lugar) as LugarF2,
-      ejemplarNumero: Number(row.ejemplar_numero),
+      ejemplarNumero: row.ejemplar_numero == null ? null : Number(row.ejemplar_numero),
     })),
   }
 }

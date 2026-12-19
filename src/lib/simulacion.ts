@@ -392,9 +392,9 @@ export function revisarPasos(
   const conVotos = enPista.filter((c) => c.votos.length > 0)
   const invalidos = enPista.filter((c) => {
     const validos = new Set(c.ejemplares.filter((e) => e.escogido && !e.excusa && e.asistio !== false).map((e) => e.numero))
-    return c.votos.some((v) => !validos.has(v.numero)) ||
+    return c.votos.some((v) => v.numero != null && !validos.has(v.numero)) ||
       jueces.some((p) => {
-        const propios = c.votos.filter((v) => v.juezPuesto === p).map((v) => v.numero)
+        const propios = c.votos.flatMap((v) => (v.juezPuesto === p && v.numero != null ? [v.numero] : []))
         return new Set(propios).size !== propios.length
       })
   })

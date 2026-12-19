@@ -706,7 +706,7 @@ export async function cargarFormularioDireccion(claseId: string): Promise<FilaFo
   const votosComputo = ((votos.data ?? []) as Record<string, unknown>[]).map((row) => ({
     juezPuesto: Number(row.juez_puesto),
     lugar: String(row.lugar ?? ''),
-    ejemplarNumero: Number(row.ejemplar_numero),
+    ejemplarNumero: row.ejemplar_numero == null ? null : Number(row.ejemplar_numero),
   }))
   let puestosJuez = ((jueces.data ?? []) as Record<string, unknown>[]).map((row) => Number(row.puesto))
   if (puestosJuez.length === 0 && clase.data?.fase === 'cerrada') {
@@ -1036,7 +1036,7 @@ export interface ClasePista {
   esGranCampeonato: boolean
   ejemplares: EjemplarPista[]
   formatoA: Array<{ juezPuesto: number; numero: number }>
-  votos: Array<{ juezPuesto: number; lugar: string; numero: number }>
+  votos: Array<{ juezPuesto: number; lugar: string; numero: number | null }>
   excusasVotos: Array<{ juezPuesto: number; numero: number; motivo: Excusa }>
   finalizados: Array<{ juezPuesto: number; fase: 'formato_a' | 'votacion' }>
 }
@@ -1101,12 +1101,12 @@ function faltantesGran(clase: ClasePista, jueces: number[], destino: Fase, estil
     const validos = new Set(enFinal.map((item) => item.numero))
     for (const puesto of jueces) {
       const propios = clase.votos.filter((voto) => voto.juezPuesto === puesto && lugares.includes(voto.lugar as (typeof lugares)[number]))
-      const numeros = propios.map((voto) => voto.numero)
+      const numeros = propios.flatMap((voto) => (voto.numero == null ? [] : [voto.numero]))
       if (new Set(numeros).size !== numeros.length) {
         faltan.push(`El juez ${j(puesto)} repitió un número en la votación.`)
       }
       for (const voto of propios) {
-        if (!validos.has(voto.numero)) {
+        if (voto.numero != null && !validos.has(voto.numero)) {
           faltan.push(`El juez ${j(puesto)} votó al ejemplar ${voto.numero}, que no está en el recorrido.`)
         }
       }
@@ -1353,6 +1353,7 @@ export async function pistaVotar(
   numero: number | null,
   manual = false,
   juezPuesto: number | null = null,
+  noContemplo = false,
 ): Promise<void> {
   const { error } = await supabase.rpc('acceso_votar', {
     p_codigo: codigo,
@@ -1361,6 +1362,7 @@ export async function pistaVotar(
     p_numero: numero,
     p_manual: manual,
     p_juez: juezPuesto,
+    p_no_contemplo: noContemplo,
   })
   if (error) throw mensaje(error)
 }

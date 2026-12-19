@@ -45,8 +45,7 @@ import {
   lugaresGranCampeonato,
   LUGARES_PUESTO,
   PREMIO_GRAN,
-  SIN_VOTO,
-  sinVotoGran,
+  textoNotaComputo,
 } from '../../lib/computo'
 import { PasosFlujo } from '../../components/PasosFlujo'
 import { formatFechaEmision, formatNombre } from '../../lib/format'
@@ -621,7 +620,7 @@ function PasoVotacion(base: PasoBase) {
           titulo="Votación final"
           texto={
             clase.esGranCampeonato
-              ? 'Anote el número que cada juez puso en cada lugar. El 0 es el primer lugar y el 1 el segundo. Un número no se repite en la misma libreta.'
+              ? 'Anote el número que cada juez puso en cada lugar. El 0 es el primer lugar y el 1 el segundo. Un número no se repite en la misma libreta. Si el juez no contempló ese lugar, pulse «No contempló»: no se suman puntos de ese juez.'
               : 'Anote el número que cada juez puso en cada lugar. Un número no se repite en la misma libreta: si lo pone en otro lugar, sale del anterior.'
           }
         />
@@ -643,7 +642,9 @@ function PasoVotacion(base: PasoBase) {
                 <tr key={lugar}>
                   <th className="px-3 py-2 text-left">{etiquetaLugar(lugar)}</th>
                   {puestos.map((puesto) => {
-                    const actual = clase.votos.find((voto) => voto.juezPuesto === puesto && voto.lugar === lugar)?.numero ?? null
+                    const voto = clase.votos.find((item) => item.juezPuesto === puesto && item.lugar === lugar)
+                    const noContemplo = voto != null && voto.numero == null
+                    const actual = voto?.numero ?? null
                     const finalizado = juezFinalizo(clase, puesto, 'votacion')
                     return (
                       <td key={puesto} className="px-3 py-2">
@@ -653,7 +654,22 @@ function PasoVotacion(base: PasoBase) {
                           etiqueta={`${etiquetaLugar(lugar)} de ${nombreJuez(estado, puesto, estilo)}`}
                           onGuardar={(numero) => hacer(() => pistaVotar(mesa, clase.id, lugar, numero, true, puesto))}
                         />
-                        {actual != null ? (
+                        {clase.esGranCampeonato ? (
+                          <button
+                            type="button"
+                            disabled={finalizado}
+                            aria-pressed={noContemplo}
+                            className={`typo-caption mt-1 block underline disabled:opacity-50 ${noContemplo ? 'font-semibold text-gold' : 'text-ink'}`}
+                            onClick={() =>
+                              void hacer(() => pistaVotar(mesa, clase.id, lugar, null, true, puesto, !noContemplo))
+                            }
+                          >
+                            No contempló
+                          </button>
+                        ) : null}
+                        {noContemplo ? (
+                          <span className="typo-caption mt-1 block">No lleva puntos de este juez</span>
+                        ) : actual != null ? (
                           <span className="typo-caption mt-1 block">
                             {formatNombre(escogidos.find((item) => item.numero === actual)?.nombre)}
                           </span>
@@ -1024,7 +1040,7 @@ function TablaComputo({
               </th>
               {fila.porJuez.map((nota, indice) => (
                 <td key={indice} className={celda}>
-                  {nota ?? (fila.total != null ? (gran ? sinVotoGran(computo.length) : SIN_VOTO) : '')}
+                  {textoNotaComputo(nota, fila.total, gran, computo.length)}
                 </td>
               ))}
               <td className={`${celda} font-semibold`}>{fila.total ?? ''}</td>
@@ -1124,7 +1140,11 @@ function Acta({
                 </th>
                 {puestos.map((puesto) => (
                   <td key={puesto} className={CELDA}>
-                    {clase.votos.find((voto) => voto.juezPuesto === puesto && voto.lugar === lugar)?.numero ?? ''}
+                    {(() => {
+                      const voto = clase.votos.find((item) => item.juezPuesto === puesto && item.lugar === lugar)
+                      if (!voto) return ''
+                      return voto.numero ?? 'No contempló'
+                    })()}
                   </td>
                 ))}
               </tr>
