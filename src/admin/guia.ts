@@ -335,6 +335,16 @@ export const GUIA: CategoriaGuia[] = [
         nota: 'Mientras hay algo escrito, la búsqueda se actualiza sola cada 20 segundos. El lugar solo sale cuando la categoría ya está finalizada.',
       },
       {
+        pregunta: '¿Cómo veo los ganadores y los puntos de la competencia?',
+        pasos: [
+          'En la pantalla de la competencia, baje a «Ganadores y puntos», debajo del buscador.',
+          'Arriba sale cuántas categorías y campeonatos van finalizados y cuántos faltan.',
+          '«Categorías» y «Campeonatos» muestran primero los que faltan, con su estado (en pista, pre-pista, inscripción abierta), y después los finalizados con sus lugares, el montador o participante y los puntos de cada lugar. El primer lugar desierto sale marcado.',
+          '«Quién va sumando» ordena los ejemplares, los montadores y los jinetes y amazonas por los puntos que llevan en esta competencia.',
+        ],
+        nota: 'Se actualiza sola cada 30 segundos, o con «Actualizar». Los puntos se calculan con las reglas del ranking, pero solo entran al ranking cuando se sincroniza en «Resultados».',
+      },
+      {
         pregunta: '¿Cómo inscribo en ratificación de fuera de concurso?',
         pasos: [
           'En «Inscribir un caballo», elija el caballo como siempre.',
