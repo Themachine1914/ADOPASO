@@ -721,28 +721,34 @@ function CambiarMontador({
 }) {
   const quien = ninos ? 'participante' : 'montador'
   const [abierto, setAbierto] = useState(false)
-  const [texto, setTexto] = useState(item.montador ?? '')
+  const [texto, setTexto] = useState('')
+  const [elegido, setElegido] = useState<string | null>(null)
   const [sugerencias, setSugerencias] = useState<string[]>([])
+  const [buscando, setBuscando] = useState(false)
   const [guardando, setGuardando] = useState(false)
 
   useEffect(() => {
     if (!abierto) return
     const buscado = texto.trim()
-    if (buscado.length < 2 || buscado.toUpperCase() === (item.montador ?? '').toUpperCase()) {
+    if (buscado.length < 1 || elegido) {
       setSugerencias([])
+      setBuscando(false)
       return
     }
     let vigente = true
+    setBuscando(true)
     const espera = window.setTimeout(() => {
       void pistaBuscarMontadores(codigo, buscado).then((lista) => {
-        if (vigente) setSugerencias(lista.filter((n) => n.toUpperCase() !== buscado.toUpperCase()))
+        if (!vigente) return
+        setSugerencias(lista)
+        setBuscando(false)
       })
-    }, 300)
+    }, 250)
     return () => {
       vigente = false
       window.clearTimeout(espera)
     }
-  }, [abierto, texto, codigo, item.montador])
+  }, [abierto, texto, elegido, codigo])
 
   if (!abierto) {
     return (
@@ -751,7 +757,9 @@ function CambiarMontador({
         className="typo-meta mt-1 block underline disabled:opacity-50"
         disabled={disabled}
         onClick={() => {
-          setTexto(item.montador ?? '')
+          setTexto('')
+          setElegido(null)
+          setSugerencias([])
           setAbierto(true)
         }}
       >
@@ -759,20 +767,34 @@ function CambiarMontador({
       </button>
     )
   }
+  const escrito = texto.trim()
+  const exacto = sugerencias.some((n) => n.toUpperCase() === escrito.toUpperCase())
+  const aGuardar = elegido ?? escrito
   return (
     <div className="mt-2 w-full max-w-md rounded-[10px] border border-border bg-bg p-3">
-      <label className="typo-meta block" htmlFor={`montador-${item.id}`}>
-        {ninos ? 'Participante' : 'Montador'}: elija uno de la lista o corrija el nombre
+      <p className="typo-meta">
+        Ahora: {item.montador ? formatNombre(item.montador) : `sin ${quien}`}
+      </p>
+      <label className="typo-meta mt-2 block" htmlFor={`montador-${item.id}`}>
+        Escriba el nombre y elíjalo de la lista, o agréguelo como nuevo
       </label>
       <input
         id={`montador-${item.id}`}
         value={texto}
-        onChange={(e) => setTexto(e.target.value)}
+        onChange={(e) => {
+          setTexto(e.target.value)
+          setElegido(null)
+        }}
         autoComplete="off"
+        autoFocus
+        placeholder="Nombre del montador"
         className="mt-1 w-full rounded-[10px] border border-border bg-surface px-3 py-2 uppercase text-ink"
       />
-      {sugerencias.length > 0 ? (
-        <ul className="mt-1 max-h-48 overflow-y-auto rounded-[10px] border border-border">
+      {elegido ? (
+        <p className="typo-caption mt-1 text-gold">Elegido: {formatNombre(elegido)}</p>
+      ) : escrito ? (
+        <ul className="mt-1 max-h-60 overflow-y-auto rounded-[10px] border border-border">
+          {buscando && sugerencias.length === 0 ? <li className="typo-meta px-3 py-2">Buscando…</li> : null}
           {sugerencias.map((nombre) => (
             <li key={nombre}>
               <button
@@ -780,25 +802,39 @@ function CambiarMontador({
                 className="typo-meta w-full px-3 py-2 text-left hover:bg-surface"
                 onClick={() => {
                   setTexto(nombre)
-                  setSugerencias([])
+                  setElegido(nombre)
                 }}
               >
                 {formatNombre(nombre)}
               </button>
             </li>
           ))}
+          {!buscando && sugerencias.length === 0 ? (
+            <li className="typo-meta px-3 py-2">No está en el registro de montadores.</li>
+          ) : null}
+          {!exacto ? (
+            <li>
+              <button
+                type="button"
+                className="typo-btn w-full px-3 py-2 text-left text-gold hover:bg-surface"
+                onClick={() => setElegido(escrito.toUpperCase())}
+              >
+                + Agregar «{escrito.toUpperCase()}» como {quien} nuevo
+              </button>
+            </li>
+          ) : null}
         </ul>
       ) : null}
       <div className="mt-2 flex flex-wrap gap-2">
         <button
           type="button"
-          disabled={guardando}
+          disabled={guardando || !aGuardar}
           className="typo-btn rounded-[10px] bg-gold px-3 py-2 text-sm text-bg disabled:opacity-50"
           onClick={() =>
             void hacer(async () => {
               setGuardando(true)
               try {
-                await pistaCambiarMontador(codigo, item.id!, texto)
+                await pistaCambiarMontador(codigo, item.id!, aGuardar)
                 setAbierto(false)
               } finally {
                 setGuardando(false)
@@ -812,7 +848,9 @@ function CambiarMontador({
           Cancelar
         </button>
       </div>
-      <p className="typo-caption mt-1">Cambia solo esta inscripción. Déjelo vacío si va sin {quien}.</p>
+      <p className="typo-caption mt-1">
+        Cambia solo esta inscripción. Uno nuevo queda solo con el nombre; su ficha se completa después desde el panel.
+      </p>
     </div>
   )
 }
