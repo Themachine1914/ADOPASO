@@ -8,7 +8,7 @@ import {
 } from './campeonato'
 import { enMayusculas } from './format'
 import { normalize } from './normalize'
-import { ETIQUETA_GRAN, lugaresCapturados, LUGARES_GRAN, LUGARES_PUESTO } from './computo'
+import { etiquetaLugarGran, lugaresCapturados, lugaresGranCampeonato, LUGARES_PUESTO } from './computo'
 import { nombreAncestro } from './genealogia'
 import { valorModalidadRegistro } from './registro'
 import { supabase } from './supabase'
@@ -1083,7 +1083,7 @@ function nombreEjemplar(item: EjemplarPista): string {
   return nombre ? `${item.numero} (${nombre})` : String(item.numero)
 }
 
-/** El gran campeonato no pide pre-pista ni Formato A. La votación son seis títulos. */
+/** El gran campeonato no pide pre-pista ni Formato A. El 0 es el primer lugar y el 1 el segundo. */
 function faltantesGran(clase: ClasePista, jueces: number[], destino: Fase, estilo: EstiloJueces): string[] {
   const j = (puesto: number) => etiquetaJuez(puesto, estilo)
   const actual = ORDEN_FASE.indexOf(clase.fase)
@@ -1097,10 +1097,10 @@ function faltantesGran(clase: ClasePista, jueces: number[], destino: Fase, estil
   }
   if (hasta >= ORDEN_FASE.indexOf('cerrada')) {
     if (actual < ORDEN_FASE.indexOf('votacion')) faltan.push('Primero hay que abrir la votación final.')
-    const lugares = LUGARES_GRAN.slice(0, Math.min(LUGARES_GRAN.length, enFinal.length))
+    const lugares = lugaresGranCampeonato(enFinal.length)
     const validos = new Set(enFinal.map((item) => item.numero))
     for (const puesto of jueces) {
-      const propios = clase.votos.filter((voto) => voto.juezPuesto === puesto && lugares.includes(voto.lugar as (typeof LUGARES_GRAN)[number]))
+      const propios = clase.votos.filter((voto) => voto.juezPuesto === puesto && lugares.includes(voto.lugar as (typeof lugares)[number]))
       const numeros = propios.map((voto) => voto.numero)
       if (new Set(numeros).size !== numeros.length) {
         faltan.push(`El juez ${j(puesto)} repitió un número en la votación.`)
@@ -1113,7 +1113,7 @@ function faltantesGran(clase: ClasePista, jueces: number[], destino: Fase, estil
       const votados = new Set(propios.map((voto) => voto.lugar))
       const sinVotar = lugares.filter((lugar) => !votados.has(lugar))
       if (sinVotar.length > 0) {
-        faltan.push(`Al juez ${j(puesto)} le falta votar ${sinVotar.map((lugar) => ETIQUETA_GRAN[lugar]).join(', ')}.`)
+        faltan.push(`Al juez ${j(puesto)} le falta votar ${sinVotar.map((lugar) => etiquetaLugarGran(lugar)).join(', ')}.`)
       } else if (!juezFinalizo(clase, puesto, 'votacion')) {
         faltan.push(`El juez ${j(puesto)} no ha finalizado su votación.`)
       }
@@ -1256,7 +1256,7 @@ export function siguienteAccion(clase: {
       return 'No queda ningún caballo en competencia. Cierre la categoría: queda desierta y no pasa al gran campeonato.'
     }
     return clase.esGranCampeonato
-      ? 'Anote los títulos de cada juez, finalice las libretas y cierre el gran campeonato.'
+      ? 'Anote los lugares de cada juez: el 0 es el primero y el 1 el segundo. Después finalice las libretas y cierre el gran campeonato.'
       : 'Anote el 1.º al 5.º de cada juez, finalice las libretas y cierre la categoría.'
   }
   return etiquetaFase(clase.fase)

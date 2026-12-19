@@ -38,15 +38,15 @@ import {
   type Fase,
 } from '../../lib/competencia'
 import {
-  ETIQUETA_GRAN,
+  etiquetaLugarGran,
   hojaDeComputo,
   hojaGranCampeonato,
   juezMasCertero,
-  LUGARES_GRAN,
+  lugaresGranCampeonato,
   LUGARES_PUESTO,
   PREMIO_GRAN,
   SIN_VOTO,
-  SIN_VOTO_GRAN,
+  sinVotoGran,
 } from '../../lib/computo'
 import { PasosFlujo } from '../../components/PasosFlujo'
 import { formatFechaEmision, formatNombre } from '../../lib/format'
@@ -157,7 +157,7 @@ export function AdminCaptura() {
         <h1 className="typo-page mt-2">{clase.categoria}</h1>
         <p className="typo-lead mt-2">
           {clase.esGranCampeonato
-            ? 'El administrador anota el recorrido, las excusas, la votación de los seis títulos y el cierre. El camino normal es la mesa técnica.'
+            ? 'El administrador anota el recorrido, las excusas, la votación y el cierre. El 0 es el primer lugar y el 1 el segundo. El camino normal es la mesa técnica.'
             : 'Respaldo del administrador: asistencia, formato A si aplica, quién pasa, las excusas, la votación y el cierre. En pista, la mesa técnica hace lo mismo con su código.'}
         </p>
         <div className="mt-4">
@@ -609,12 +609,11 @@ function PasoVotacion(base: PasoBase) {
   const { clase, estado, estilo, mesa, hacer } = base
   const puestos = estado.jueces.map((juez) => juez.puesto)
   const escogidos = numerados(clase).filter((item) => item.escogido && item.asistio !== false && !item.excusa)
-  const lugares = (clase.esGranCampeonato ? LUGARES_GRAN : LUGARES_PUESTO).slice(
-    0,
-    Math.min(clase.esGranCampeonato ? LUGARES_GRAN.length : LUGARES_PUESTO.length, escogidos.length),
-  )
+  const lugares = clase.esGranCampeonato
+    ? lugaresGranCampeonato(escogidos.length)
+    : LUGARES_PUESTO.slice(0, Math.min(LUGARES_PUESTO.length, escogidos.length))
   const etiquetaLugar = (lugar: string) =>
-    clase.esGranCampeonato ? ETIQUETA_GRAN[lugar as (typeof LUGARES_GRAN)[number]] : `${lugar}.º`
+    clase.esGranCampeonato ? etiquetaLugarGran(lugar as ReturnType<typeof lugaresGranCampeonato>[number]) : `${lugar}.º`
   return (
     <section className="space-y-8">
       <div>
@@ -622,7 +621,7 @@ function PasoVotacion(base: PasoBase) {
           titulo="Votación final"
           texto={
             clase.esGranCampeonato
-              ? 'Anote el número que cada juez puso en cada título. Un número no se repite en la misma libreta.'
+              ? 'Anote el número que cada juez puso en cada lugar. El 0 es el primer lugar y el 1 el segundo. Un número no se repite en la misma libreta.'
               : 'Anote el número que cada juez puso en cada lugar. Un número no se repite en la misma libreta: si lo pone en otro lugar, sale del anterior.'
           }
         />
@@ -698,7 +697,9 @@ function PasoCierre(base: PasoBase) {
         texto={
           !clase.esGranCampeonato && sinEjemplaresEnCompetencia(clase.ejemplares)
             ? 'Categoría desierta. No hay puestos y no pasa al gran campeonato.'
-            : 'Hoja de cómputo de la mesa: gana la suma más baja. Imprima el acta para que la firmen los jueces y la mesa técnica.'
+            : clase.esGranCampeonato
+              ? 'Hoja de cómputo de la mesa: gana la suma más baja. El 0 es el primer lugar y el 1 el segundo. Imprima el acta para que la firmen los jueces y la mesa técnica.'
+              : 'Hoja de cómputo de la mesa: gana la suma más baja. Imprima el acta para que la firmen los jueces y la mesa técnica.'
         }
       />
       <button type="button" className="typo-btn rounded-[10px] bg-gold px-4 py-2.5 text-bg" onClick={() => setImprimir(true)}>
@@ -1023,7 +1024,7 @@ function TablaComputo({
               </th>
               {fila.porJuez.map((nota, indice) => (
                 <td key={indice} className={celda}>
-                  {nota ?? (fila.total != null ? (gran ? SIN_VOTO_GRAN : SIN_VOTO) : '')}
+                  {nota ?? (fila.total != null ? (gran ? sinVotoGran(computo.length) : SIN_VOTO) : '')}
                 </td>
               ))}
               <td className={`${celda} font-semibold`}>{fila.total ?? ''}</td>
@@ -1113,10 +1114,13 @@ function Acta({
             </tr>
           </thead>
           <tbody>
-            {(clase.esGranCampeonato ? LUGARES_GRAN : LUGARES_PUESTO).map((lugar) => (
+            {(clase.esGranCampeonato
+              ? lugaresGranCampeonato(lista.filter((item) => item.escogido && !item.excusa).length)
+              : LUGARES_PUESTO
+            ).map((lugar) => (
               <tr key={lugar}>
                 <th className={CELDA}>
-                  {clase.esGranCampeonato ? ETIQUETA_GRAN[lugar as (typeof LUGARES_GRAN)[number]] : `${lugar}.º`}
+                  {clase.esGranCampeonato ? etiquetaLugarGran(lugar as ReturnType<typeof lugaresGranCampeonato>[number]) : `${lugar}.º`}
                 </th>
                 {puestos.map((puesto) => (
                   <td key={puesto} className={CELDA}>

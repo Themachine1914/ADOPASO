@@ -3,15 +3,15 @@ import { createPortal } from 'react-dom'
 import { useNavigate, useParams } from 'react-router-dom'
 import { mesesCumplidos } from '../lib/campeonato'
 import {
-  ETIQUETA_GRAN,
+  etiquetaLugarGran,
   hojaDeComputo,
   hojaGranCampeonato,
   juezMasCertero,
-  LUGARES_GRAN,
+  lugaresGranCampeonato,
   LUGARES_PUESTO,
   PREMIO_GRAN,
   SIN_VOTO,
-  SIN_VOTO_GRAN,
+  sinVotoGran,
 } from '../lib/computo'
 import {
   EXCUSAS,
@@ -604,15 +604,16 @@ function Juez({ clase, estado, codigo, hacer }: { clase: ClasePista; estado: Est
         <h2 className="typo-name text-lg">Votación final</h2>
         <p className="typo-meta mt-1">
           {clase.esGranCampeonato
-            ? 'Elija el número para cada título. Un número no puede repetirse.'
+            ? 'Elija el número para cada lugar. El 0 es el primero y el 1 el segundo. Un número no puede repetirse.'
             : 'Elija el número para cada lugar. Un número no puede repetirse.'}
         </p>
         <div className="mt-4 space-y-4">
-          {(clase.esGranCampeonato ? LUGARES_GRAN : LUGARES_PUESTO)
-            .slice(0, Math.max(1, Math.min(clase.esGranCampeonato ? LUGARES_GRAN.length : LUGARES_PUESTO.length, escogidos.length)))
-            .map((lugar) => (
+          {(clase.esGranCampeonato
+            ? lugaresGranCampeonato(escogidos.length)
+            : LUGARES_PUESTO.slice(0, Math.max(1, Math.min(LUGARES_PUESTO.length, escogidos.length)))
+          ).map((lugar) => (
             <div key={lugar} className="rounded-[12px] border border-border bg-surface p-3">
-              <p className="typo-label">{clase.esGranCampeonato ? ETIQUETA_GRAN[lugar as (typeof LUGARES_GRAN)[number]] : `${lugar}.º lugar`}</p>
+              <p className="typo-label">{clase.esGranCampeonato ? etiquetaLugarGran(lugar as ReturnType<typeof lugaresGranCampeonato>[number]) : `${lugar}.º lugar`}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {escogidos.map((item) => {
                   const activo = porLugar.get(lugar) === item.numero
@@ -1432,7 +1433,7 @@ function Mesa({
         <h2 className="typo-name text-lg">Hoja de cómputo</h2>
         <p className="typo-meta mt-1">
           {clase.esGranCampeonato
-            ? 'Gran campeón vale 1 y el cuarto finalista vale 6. Quien no fue votado cuenta como 7. La suma más baja queda primera.'
+            ? 'El 0 es el primer lugar y el 1 el segundo. Gana la suma más baja. Quien no fue votado cuenta un lugar peor que el último votado.'
             : 'Suma de los lugares de cada juez. La suma más baja queda primera.'}
         </p>
         {clase.esGranCampeonato ? null : <Narrador clase={clase} estado={estado} computo={computo} />}
@@ -1693,10 +1694,9 @@ function TablaVotos({
 }) {
   const puestos = estado.jueces.map((j) => j.puesto)
   const enFinal = numerados(clase).filter((item) => item.escogido && item.asistio !== false && !item.excusa)
-  const lugares = (clase.esGranCampeonato ? LUGARES_GRAN : LUGARES_PUESTO).slice(
-    0,
-    Math.max(1, Math.min(clase.esGranCampeonato ? LUGARES_GRAN.length : LUGARES_PUESTO.length, enFinal.length || 1)),
-  )
+  const lugares = clase.esGranCampeonato
+    ? lugaresGranCampeonato(enFinal.length)
+    : LUGARES_PUESTO.slice(0, Math.max(1, Math.min(LUGARES_PUESTO.length, enFinal.length || 1)))
   return (
     <section>
       <h2 className={impresa ? 'mt-6 text-base font-bold' : 'typo-name text-lg'}>Votación final</h2>
@@ -1719,10 +1719,10 @@ function TablaVotos({
               </tr>
             </thead>
             <tbody className={impresa ? '' : 'divide-y divide-border'}>
-              {(onVotar ? lugares : clase.esGranCampeonato ? LUGARES_GRAN : LUGARES_PUESTO).map((lugar) => (
+              {(clase.esGranCampeonato ? lugaresGranCampeonato(enFinal.length) : onVotar ? lugares : LUGARES_PUESTO).map((lugar) => (
                 <tr key={lugar}>
                   <th className={impresa ? CELDA_IMPRESA : 'px-3 py-2 text-left'}>
-                    {clase.esGranCampeonato ? ETIQUETA_GRAN[lugar as (typeof LUGARES_GRAN)[number]] : `${lugar}.º`}
+                    {clase.esGranCampeonato ? etiquetaLugarGran(lugar as ReturnType<typeof lugaresGranCampeonato>[number]) : `${lugar}.º`}
                   </th>
                   {puestos.map((p) => {
                     const actual = clase.votos.find((v) => v.juezPuesto === p && v.lugar === lugar)?.numero ?? null
@@ -1833,7 +1833,7 @@ function TablaComputo({
               </th>
               {fila.porJuez.map((n, i) => (
                 <td key={i} className={celda}>
-                  {n ?? (fila.total != null ? (gran ? SIN_VOTO_GRAN : SIN_VOTO) : '')}
+                  {n ?? (fila.total != null ? (gran ? sinVotoGran(computo.length) : SIN_VOTO) : '')}
                 </td>
               ))}
               <td className={`${celda} font-semibold`}>{fila.total ?? ''}</td>
