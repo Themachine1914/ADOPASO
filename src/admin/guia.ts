@@ -624,7 +624,7 @@ export const GUIA: CategoriaGuia[] = [
       {
         pregunta: '6. ¿Cómo se calcula el resultado (hoja de cómputo)?',
         respuesta:
-          'La «Hoja de cómputo» suma el lugar que le dio cada juez a cada ejemplar. La suma más baja queda primera. Si hay empate, gana el que tenga más primeros lugares; si sigue el empate, más segundos, y así. Un ejemplar recibe puesto solo cuando todos los jueces lo votaron.',
+          'La «Hoja de cómputo» suma el lugar que le dio cada juez a cada ejemplar. La suma más baja queda primera. Si dos empatan en la suma, gana el que la mayoría de los jueces puso más arriba (por ejemplo 3-2-2 le gana a 1-3-3, porque dos jueces lo pusieron por encima). Si sigue el empate, más primeros lugares, luego más segundos, y así. Un ejemplar recibe puesto solo cuando todos los jueces lo votaron.',
       },
       {
         pregunta: '¿Qué hago si los jueces no eligieron primer lugar?',
