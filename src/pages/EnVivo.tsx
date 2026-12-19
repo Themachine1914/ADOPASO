@@ -320,7 +320,7 @@ function TarjetaEnPista({ clase, estilo }: { clase: ClaseVivo; estilo: EstiloJue
   const mostrarFinal = clase.fase === 'individual' || votando
 
   return (
-    <article className="overflow-hidden rounded-[var(--radius-card)] border border-gold/40 bg-surface shadow-[0_0_0_1px_rgba(212,175,55,0.08),0_20px_50px_-30px_rgba(212,175,55,0.45)]">
+    <article className="@container overflow-hidden rounded-[var(--radius-card)] border border-gold/40 bg-surface shadow-[0_0_0_1px_rgba(212,175,55,0.08),0_20px_50px_-30px_rgba(212,175,55,0.45)]">
       <header className="border-b border-border bg-surface-elevated/60 px-5 py-4 md:px-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="typo-eyebrow">{eventoDeCategoria(clase)}</p>
@@ -339,7 +339,7 @@ function TarjetaEnPista({ clase, estilo }: { clase: ClaseVivo; estilo: EstiloJue
         {votando && clase.finalizados.length > 0 && (
           <div>
             <p className="typo-label">Libretas cerradas</p>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-3 grid gap-3 @md:grid-cols-2 @3xl:grid-cols-3">
               {clase.jueces
                 .filter((j) => clase.finalizados.includes(j))
                 .map((j) => (
@@ -416,7 +416,7 @@ function Libreta({ clase, juez, estilo, ninos }: { clase: ClaseVivo; juez: numbe
             <li key={f.lugar} className="flex items-baseline gap-2 text-sm">
               <span className="w-9 shrink-0 font-semibold text-ink">{etiquetaLugarLibreta(clase, f.lugar)}</span>
               {f.ejemplar ? (
-                <span className="min-w-0 truncate">
+                <span className="min-w-0 break-words">
                   <span className="mr-1.5 font-mono text-gold">#{f.ejemplar.numero}</span>
                   <span className="text-ink">{ninos ? formatNombre(f.ejemplar.montador) : formatNombre(f.ejemplar.nombre)}</span>
                 </span>
