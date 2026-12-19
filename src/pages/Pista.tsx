@@ -1432,7 +1432,7 @@ function Mesa({
         <h2 className="typo-name text-lg">Hoja de cómputo</h2>
         <p className="typo-meta mt-1">
           {clase.esGranCampeonato
-            ? 'Gran campeón vale 1 y el cuarto finalista vale 6. Quien no fue votado cuenta como 7. La suma más baja queda primera.'
+            ? 'Gran campeón vale 0 y el cuarto finalista vale 5. El 0 es mejor lugar que el 1. Quien no fue votado cuenta como 6. La suma más baja queda primera.'
             : 'Suma de los lugares de cada juez. La suma más baja queda primera.'}
         </p>
         {clase.esGranCampeonato ? null : <Narrador clase={clase} estado={estado} computo={computo} />}

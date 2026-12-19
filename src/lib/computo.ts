@@ -7,14 +7,14 @@ export const LUGARES_PUESTO = ['1', '2', '3', '4', '5'] as const
 /** Lugares del gran campeonato, en el orden de la libreta. */
 export const LUGARES_GRAN = ['GC', 'GCR', '1', '2', '3', '4'] as const
 
-/** Gran campeón vale 1 y el cuarto finalista vale 6. Quien no fue votado cuenta como 7. */
+/** Gran campeón vale 0 y el cuarto finalista vale 5. El 0 es mejor lugar que el 1. Quien no fue votado cuenta como 6. */
 export const RANGO_GRAN: Record<(typeof LUGARES_GRAN)[number], number> = {
-  GC: 1,
-  GCR: 2,
-  '1': 3,
-  '2': 4,
-  '3': 5,
-  '4': 6,
+  GC: 0,
+  GCR: 1,
+  '1': 2,
+  '2': 3,
+  '3': 4,
+  '4': 5,
 }
 
 export const ETIQUETA_GRAN: Record<(typeof LUGARES_GRAN)[number], string> = {
@@ -40,8 +40,8 @@ export const PREMIO_GRAN = [
 /** Reglamento 2019: donde un juez no puso al ejemplar en su votación final, cuenta como 6. */
 export const SIN_VOTO = 6
 
-/** En el gran campeonato hay seis lugares, así que quien queda fuera cuenta como 7. */
-export const SIN_VOTO_GRAN = 7
+/** En el gran campeonato hay seis lugares (0 a 5), así que quien queda fuera cuenta como 6. */
+export const SIN_VOTO_GRAN = 6
 
 export const LEYENDA_F2: Record<(typeof LUGARES_F2)[number], string> = {
   GC: 'Gran campeón',
@@ -157,7 +157,7 @@ export function lugaresCapturados(
   return mapa
 }
 
-/** Hoja del gran campeonato. Misma regla de suma, con los seis títulos y el 7 para quien no fue votado. */
+/** Hoja del gran campeonato. Misma regla de suma, con los seis títulos (0 es el mejor) y el 6 para quien no fue votado. */
 export function hojaGranCampeonato(
   ejemplares: EjemplarComputo[],
   jueces: number[],
@@ -181,7 +181,7 @@ export function hojaGranCampeonato(
     .filter((fila) => fila.total != null)
     .sort((a, b) => {
       if (a.total !== b.total) return (a.total ?? 0) - (b.total ?? 0)
-      for (let lugar = 1; lugar <= LUGARES_GRAN.length; lugar += 1) {
+      for (let lugar = 0; lugar < LUGARES_GRAN.length; lugar += 1) {
         const deA = a.porJuez.filter((n) => n === lugar).length
         const deB = b.porJuez.filter((n) => n === lugar).length
         if (deA !== deB) return deB - deA

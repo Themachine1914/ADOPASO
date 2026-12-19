@@ -698,7 +698,9 @@ function PasoCierre(base: PasoBase) {
         texto={
           !clase.esGranCampeonato && sinEjemplaresEnCompetencia(clase.ejemplares)
             ? 'Categoría desierta. No hay puestos y no pasa al gran campeonato.'
-            : 'Hoja de cómputo de la mesa: gana la suma más baja. Imprima el acta para que la firmen los jueces y la mesa técnica.'
+            : clase.esGranCampeonato
+              ? 'Hoja de cómputo de la mesa: gana la suma más baja. Gran campeón vale 0 y reservado vale 1. Imprima el acta para que la firmen los jueces y la mesa técnica.'
+              : 'Hoja de cómputo de la mesa: gana la suma más baja. Imprima el acta para que la firmen los jueces y la mesa técnica.'
         }
       />
       <button type="button" className="typo-btn rounded-[10px] bg-gold px-4 py-2.5 text-bg" onClick={() => setImprimir(true)}>

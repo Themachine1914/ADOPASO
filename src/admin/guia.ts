@@ -463,7 +463,7 @@ export const GUIA: CategoriaGuia[] = [
           'En el menú, debajo de «Competencias en vivo», abra «Gran campeonato». Ahí se ve quién ya clasificó y de qué categoría vino. La lista se actualiza sola al cerrar cada categoría.',
           'En vivo: la mesa técnica, en su pantalla, pulsa «Votar» cuando esa clase va a la pista. Los jueces eligen gran campeón, gran campeón reservado y primer a cuarto finalista. Quedan dos caballos sin premio.',
           'A mano: en «Gran campeonato» pulse «Anotar a mano» y luego «Empezar». Una sola persona anota la libreta de cada juez y el cierre. Esa misma pantalla sirve durante la competencia y cuando ya pasó.',
-          'Gana la suma más baja. Gran campeón vale 1, reservado 2, primer finalista 3, segundo 4, tercero 5 y cuarto 6. Quien no fue votado cuenta como 7.',
+          'Gana la suma más baja. Gran campeón vale 0, reservado 1, primer finalista 2, segundo 3, tercero 4 y cuarto 5. El 0 es mejor lugar que el 1. Quien no fue votado cuenta como 6.',
           'Al sincronizar, esos premios valen 40, 30, 20, 15, 10 y 5 puntos, iguales para el caballo, el criador y el exhibidor. El gran campeón queda marcado como campeón.',
         ],
         nota: 'Si la mesa ya abrió el gran campeonato en vivo, no se puede capturar a mano, y al revés. Reabrir una categoría que ya alimentó el gran campeonato lo saca de la lista solo mientras ese gran campeonato no haya empezado. El tercer puesto de una categoría no clasifica. Los grupos de 48 meses o menos no entran.',
