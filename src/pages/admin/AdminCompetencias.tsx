@@ -162,7 +162,7 @@ export function AdminCompetencias() {
                     </p>
                   </div>
                   <span className="typo-caption shrink-0 text-gold">
-                    {fila.simulacion ? 'Simulación' : ESTADOS[fila.estado]}
+                    {fila.simulacion ? 'Simulación' : fila.enRevision && fila.estado !== 'finalizada' ? 'En revisión' : ESTADOS[fila.estado]}
                   </span>
                 </Link>
               </li>
