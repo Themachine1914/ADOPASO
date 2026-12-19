@@ -467,6 +467,7 @@ export const GUIA: CategoriaGuia[] = [
           'Anote el 1.º al 5.º de cada juez y pulse «Finalizar» en su libreta.',
           'Pulse «Cerrar categoría». El 1.º y el 2.º pasan solos al gran campeonato.',
           'Si todos los inscritos quedan excusados, pulse «Cerrar como desierta». No hay puestos y esa categoría no pasa al gran campeonato.',
+          'Si los jueces no eligieron primero, pulse «Primer lugar desierto» antes de cerrar. El mejor de la hoja queda 2.º, el siguiente 3.º, y la categoría no pasa al gran campeonato.',
           'En Gran campeonato, «Anotar a mano» digita la votación de cada juez. Esa misma pantalla sirve durante la competencia y cuando ya pasó.',
         ],
         nota: 'Si la categoría ya se empezó en vivo o con el digitador y la pre-pista, «Digitar resultados» no se abre. En el gran campeonato no hay un tercer botón: no existe pre-pista, así que una sola persona digita en los dos momentos.',
@@ -614,6 +615,11 @@ export const GUIA: CategoriaGuia[] = [
         pregunta: '6. ¿Cómo se calcula el resultado (hoja de cómputo)?',
         respuesta:
           'La «Hoja de cómputo» suma el lugar que le dio cada juez a cada ejemplar. La suma más baja queda primera. Si hay empate, gana el que tenga más primeros lugares; si sigue el empate, más segundos, y así. Un ejemplar recibe puesto solo cuando todos los jueces lo votaron.',
+      },
+      {
+        pregunta: '¿Qué hago si los jueces no eligieron primer lugar?',
+        respuesta:
+          'En la votación final, la mesa técnica pulsa «Primer lugar desierto» antes de «Finalizar categoría». Anote los lugares que dio cada juez como siempre: el mejor de la hoja queda 2.º, el siguiente 3.º, y así. Los puntos son los de ese puesto y nadie de esa categoría pasa al gran campeonato. Se quita con «Quitar primer lugar desierto» mientras la categoría no esté finalizada; si ya se finalizó, reábrala.',
       },
       {
         pregunta: '¿Cómo elimino una clase?',

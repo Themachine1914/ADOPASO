@@ -1121,6 +1121,8 @@ export interface ClasePista {
   /** Nulo hasta la primera anotación. Después no cambia. */
   modoCaptura: ModoCaptura | null
   esGranCampeonato: boolean
+  /** Los jueces no eligieron primero: todos bajan un puesto y nadie pasa al gran campeonato. */
+  primeroDesierto: boolean
   ejemplares: EjemplarPista[]
   formatoA: Array<{ juezPuesto: number; numero: number }>
   votos: Array<{ juezPuesto: number; lugar: string; numero: number | null }>
@@ -1324,7 +1326,7 @@ export function empateEnComputo(clase: ClasePista, jueces: number[]): string | n
       escogido: item.escogido && item.asistio !== false && !item.excusa,
     }))
   const votos = clase.votos.map((v) => ({ juezPuesto: v.juezPuesto, lugar: v.lugar, ejemplarNumero: v.numero }))
-  const filas = hojaDeComputo(ejemplares, jueces, votos)
+  const filas = hojaDeComputo(ejemplares, jueces, votos, clase.primeroDesierto)
     .filter((fila) => fila.total != null && fila.puesto != null)
     .sort((a, b) => (a.puesto ?? 0) - (b.puesto ?? 0))
   const lugares = (fila: (typeof filas)[number]) =>
@@ -1465,6 +1467,7 @@ export async function estadoPista(codigo: string): Promise<EstadoPista> {
       conFormatoA: clase.conFormatoA ?? true,
       modoCaptura: modoCapturaDe(clase.modoCaptura),
       esGranCampeonato: clase.esGranCampeonato ?? false,
+      primeroDesierto: clase.primeroDesierto ?? false,
       excusasVotos: clase.excusasVotos ?? [],
       finalizados: clase.finalizados ?? [],
     })),
@@ -1661,6 +1664,20 @@ export async function pistaAbrirGran(codigo: string, claseId: string, manual = f
     p_clase: claseId,
     p_manual: manual,
   })
+  if (error) throw mensaje(error)
+}
+
+/** Mesa: los jueces no eligieron primer lugar. Se marca o se quita antes de finalizar la categoría. */
+export async function pistaPrimeroDesierto(codigo: string, claseId: string, desierto: boolean, manual = false): Promise<void> {
+  const { error } = await supabase.rpc('acceso_primero_desierto', {
+    p_codigo: codigo,
+    p_clase: claseId,
+    p_desierto: desierto,
+    p_manual: manual,
+  })
+  if (error?.code === 'PGRST202' || error?.code === '42883') {
+    throw new Error('El primer lugar desierto todavía no está activo en la base de datos.')
+  }
   if (error) throw mensaje(error)
 }
 

@@ -50,6 +50,7 @@ import {
   textoNotaComputo,
 } from '../../lib/computo'
 import { PasosFlujo } from '../../components/PasosFlujo'
+import { PrimerLugarDesierto } from '../../components/PrimerLugarDesierto'
 import { NombreEnPista, nombreParticipante } from '../../components/NombreEnPista'
 import { formatFechaEmision, formatNombre } from '../../lib/format'
 
@@ -628,6 +629,11 @@ function PasoVotacion(base: PasoBase) {
           }
         />
         {escogidos.length === 0 ? <p className="typo-meta mt-3">No hay ejemplares en el recorrido.</p> : null}
+        {clase.esGranCampeonato ? null : (
+          <div className="mt-3">
+            <PrimerLugarDesierto clase={clase} codigo={mesa} manual hacer={hacer} />
+          </div>
+        )}
         <div className="mt-3 overflow-x-auto rounded-[12px] border border-border">
           <table className="w-full min-w-[28rem] text-left text-sm">
             <thead className="typo-caption">
@@ -716,7 +722,9 @@ function PasoCierre(base: PasoBase) {
         texto={
           !clase.esGranCampeonato && sinEjemplaresEnCompetencia(clase.ejemplares)
             ? 'Categoría desierta. No hay puestos y no pasa al gran campeonato.'
-            : clase.esGranCampeonato
+            : clase.primeroDesierto && !clase.esGranCampeonato
+              ? 'Primer lugar desierto: el mejor de la hoja queda 2.º y la categoría no pasa al gran campeonato. Imprima el acta para que la firmen los jueces y la mesa técnica.'
+              : clase.esGranCampeonato
               ? 'Hoja de cómputo de la mesa: gana la suma más baja. El 0 es el primer lugar y el 1 el segundo. Imprima el acta para que la firmen los jueces y la mesa técnica.'
               : 'Hoja de cómputo de la mesa: gana la suma más baja. Imprima el acta para que la firmen los jueces y la mesa técnica.'
         }
@@ -1231,16 +1239,16 @@ function numerados(clase: ClasePista): EjemplarPista[] {
 }
 
 function computoDe(clase: ClasePista, puestos: number[]) {
-  const hoja = clase.esGranCampeonato ? hojaGranCampeonato : hojaDeComputo
-  return hoja(
-    numerados(clase).map((item) => ({
-      numero: item.numero!,
-      nombre: (esClaseEquitacion(clase.categoria) ? item.montador : item.nombre) ?? '',
-      escogido: item.escogido && !item.excusa,
-    })),
-    puestos,
-    clase.votos.map((voto) => ({ juezPuesto: voto.juezPuesto, lugar: voto.lugar, ejemplarNumero: voto.numero })),
-  ).sort((a, b) => (a.puesto ?? 99) - (b.puesto ?? 99) || a.numero - b.numero)
+  const ejemplares = numerados(clase).map((item) => ({
+    numero: item.numero!,
+    nombre: (esClaseEquitacion(clase.categoria) ? item.montador : item.nombre) ?? '',
+    escogido: item.escogido && !item.excusa,
+  }))
+  const votos = clase.votos.map((voto) => ({ juezPuesto: voto.juezPuesto, lugar: voto.lugar, ejemplarNumero: voto.numero }))
+  const hoja = clase.esGranCampeonato
+    ? hojaGranCampeonato(ejemplares, puestos, votos)
+    : hojaDeComputo(ejemplares, puestos, votos, clase.primeroDesierto)
+  return hoja.sort((a, b) => (a.puesto ?? 99) - (b.puesto ?? 99) || a.numero - b.numero)
 }
 
 function nombreJuez(estado: EstadoPista, puesto: number, estilo: EstiloJueces): string {
