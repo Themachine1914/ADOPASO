@@ -1022,6 +1022,93 @@ export interface EjemplarPista {
   /** Categoría de la que clasificó. Los jueces no la reciben. */
   origen?: string | null
   origenPuesto?: number | null
+  /** Nota de la pre-pista al excusarlo antes de entrar a pista (con asistio = false). */
+  excusaPrepista?: string | null
+  /** Cuántas fotos o videos tiene esa excusa. */
+  archivosPrepista?: number
+}
+
+/** Texto de la columna «Pre-pista»: Confirmado, Excusado, No asistió o —. */
+export function etiquetaAsistencia(item: EjemplarPista, vacio = '—'): string {
+  if (item.asistio === true) return 'Confirmado'
+  if (item.asistio === false) return item.excusaPrepista ? 'Excusado en pre-pista' : 'No asistió'
+  return vacio
+}
+
+/** Tamaño máximo de cada foto o video de una excusa de pre-pista (igual que el bucket). */
+export const MAXIMO_ARCHIVO_EXCUSA = 50 * 1024 * 1024
+const BUCKET_EXCUSAS = 'prepista-excusas'
+
+export interface ArchivoExcusa {
+  url: string
+  tipo: string
+}
+
+/**
+ * Pre-pista o mesa: excusa al ejemplar antes de entrar a pista con una nota y sube sus fotos
+ * o videos. Queda fuera igual que «No asistió». Avisa con onAvance cuántos archivos van.
+ */
+export async function pistaExcusarPrepista(
+  codigo: string,
+  ejemplarId: string,
+  nota: string,
+  archivos: File[],
+  onAvance?: (subidos: number) => void,
+): Promise<void> {
+  const { error } = await supabase.rpc('acceso_excusar_prepista', {
+    p_codigo: codigo,
+    p_ejemplar: ejemplarId,
+    p_nota: nota,
+  })
+  if (error?.code === 'PGRST202' || error?.code === '42883') {
+    throw new Error('El excusado de pre-pista todavía no está activo en la base de datos.')
+  }
+  if (error) throw mensaje(error)
+  let subidos = 0
+  const fallidos: string[] = []
+  for (const archivo of archivos) {
+    try {
+      const tipo = archivo.type || (/\.(mov|mp4|m4v|3gp|webm)$/i.test(archivo.name) ? 'video/mp4' : 'image/jpeg')
+      const extension = archivo.name.includes('.') ? archivo.name.split('.').pop() ?? '' : ''
+      const pedido = await supabase.rpc('acceso_prepista_subida', {
+        p_codigo: codigo,
+        p_ejemplar: ejemplarId,
+        p_tipo: tipo,
+        p_extension: extension,
+      })
+      if (pedido.error) throw mensaje(pedido.error)
+      const subida = await supabase.storage
+        .from(BUCKET_EXCUSAS)
+        .upload(pedido.data as string, archivo, { contentType: tipo, upsert: false })
+      if (subida.error) throw new Error(subida.error.message)
+      subidos += 1
+      onAvance?.(subidos)
+    } catch {
+      fallidos.push(archivo.name || 'archivo')
+    }
+  }
+  if (fallidos.length > 0) {
+    throw new Error(
+      `La excusa quedó guardada, pero no se pudo subir: ${fallidos.join(', ')}. Pruebe otra vez con «Excusado» o con un video más corto.`,
+    )
+  }
+}
+
+/** Mesa o pre-pista: enlaces de 1 hora para ver las fotos y videos de una excusa de pre-pista. */
+export async function pistaArchivosPrepista(codigo: string, ejemplarId: string): Promise<ArchivoExcusa[]> {
+  const { data, error } = await supabase.rpc('acceso_prepista_archivos', { p_codigo: codigo, p_ejemplar: ejemplarId })
+  if (error) throw mensaje(error)
+  const lista = (data ?? []) as Array<{ ruta: string; tipo: string }>
+  if (lista.length === 0) return []
+  const firmadas = await supabase.storage.from(BUCKET_EXCUSAS).createSignedUrls(
+    lista.map((a) => a.ruta),
+    3600,
+  )
+  if (firmadas.error) throw new Error(firmadas.error.message)
+  return lista.flatMap((a, i) => {
+    const url = firmadas.data?.[i]?.signedUrl
+    return url ? [{ url, tipo: a.tipo }] : []
+  })
 }
 
 export interface ClasePista {

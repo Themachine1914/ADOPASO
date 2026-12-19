@@ -31,6 +31,11 @@ import {
   pistaAsignarNumeros,
   pistaNumeroEjemplar,
   pistaAsistencia,
+  pistaArchivosPrepista,
+  pistaExcusarPrepista,
+  etiquetaAsistencia,
+  MAXIMO_ARCHIVO_EXCUSA,
+  type ArchivoExcusa,
   pistaElegirClase,
   pistaPrepistaActiva,
   pistaEscoger,
@@ -448,7 +453,7 @@ function ListaSoloLectura({ clase, fecha }: { clase: ClasePista; fecha: string }
             <DatosEjemplar item={item} fecha={fecha} ninos={esNinos(clase)} />
           </span>
           <span className="typo-caption">
-            {item.asistio === true ? 'Confirmado' : item.asistio === false ? 'No asistió' : 'Sin marcar'}
+            {etiquetaAsistencia(item, 'Sin marcar')}
           </span>
         </li>
       ))}
@@ -469,6 +474,7 @@ function PrePista({
   activa: boolean
   fecha: string
 }) {
+  const [excusando, setExcusando] = useState<string | null>(null)
   if (clase.modoCaptura === 'manual' && !activa) {
     return (
       <section>
@@ -499,9 +505,10 @@ function PrePista({
               <div>
                 <DatosEjemplar item={item} fecha={fecha} ninos={esNinos(clase)} />
                 {item.asistio === true ? <span className="typo-caption block text-gold">Participante confirmado</span> : null}
+                <ExcusaGuardada item={item} codigo={codigo} />
               </div>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Boton
                 activo={item.asistio === true}
                 disabled={!abierta}
@@ -510,17 +517,235 @@ function PrePista({
                 Participante confirmado
               </Boton>
               <Boton
-                activo={item.asistio === false}
+                activo={item.asistio === false && !item.excusaPrepista}
                 disabled={!abierta}
-                onClick={() => void hacer(() => pistaAsistencia(codigo, item.id!, item.asistio === false ? null : false))}
+                onClick={() =>
+                  void hacer(() =>
+                    pistaAsistencia(codigo, item.id!, item.asistio === false && !item.excusaPrepista ? null : false),
+                  )
+                }
               >
                 No asistió
               </Boton>
+              <Boton
+                activo={item.asistio === false && Boolean(item.excusaPrepista)}
+                disabled={!abierta}
+                onClick={() => setExcusando(excusando === item.id ? null : (item.id ?? null))}
+              >
+                Excusado
+              </Boton>
             </div>
+            {excusando === item.id ? (
+              <ExcusarPrepista item={item} codigo={codigo} hacer={hacer} onCerrar={() => setExcusando(null)} />
+            ) : null}
           </li>
         ))}
       </ul>
     </section>
+  )
+}
+
+function tamanoLegible(bytes: number): string {
+  return bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
+}
+
+/** Excusar en pre-pista: nota del porqué y fotos o videos con la cámara o desde el celular. */
+function ExcusarPrepista({
+  item,
+  codigo,
+  hacer,
+  onCerrar,
+}: {
+  item: EjemplarPista
+  codigo: string
+  hacer: Hacer
+  onCerrar: () => void
+}) {
+  const [nota, setNota] = useState(item.excusaPrepista ?? '')
+  const [archivos, setArchivos] = useState<File[]>([])
+  const [aviso, setAviso] = useState<string | null>(null)
+  const [subiendo, setSubiendo] = useState<number | null>(null)
+
+  function agregar(lista: FileList | null) {
+    if (!lista) return
+    const nuevos = Array.from(lista)
+    const grandes = nuevos.filter((f) => f.size > MAXIMO_ARCHIVO_EXCUSA)
+    const validos = nuevos.filter((f) => f.size <= MAXIMO_ARCHIVO_EXCUSA)
+    setAviso(
+      grandes.length > 0
+        ? `${grandes.map((f) => f.name || 'El video').join(', ')} pesa más de 50 MB. Grabe un video más corto (unos 30 segundos).`
+        : null,
+    )
+    setArchivos((antes) => [...antes, ...validos].slice(0, 6))
+  }
+
+  const boton = 'typo-btn cursor-pointer rounded-[10px] border border-border px-3 py-2 text-sm'
+  return (
+    <div className="w-full rounded-[12px] border border-gold/60 bg-bg p-4">
+      <p className="typo-name text-base">Excusar a {item.numero ?? ''} {formatNombre(item.nombre)}</p>
+      <label className="typo-meta mt-3 block" htmlFor={`nota-${item.id}`}>
+        ¿Por qué se excusa?
+      </label>
+      <textarea
+        id={`nota-${item.id}`}
+        value={nota}
+        onChange={(e) => setNota(e.target.value)}
+        rows={3}
+        maxLength={1000}
+        className="mt-1 w-full rounded-[10px] border border-border bg-surface px-3 py-2 text-ink"
+        placeholder="Ejemplo: cojea de la mano derecha"
+      />
+      <p className="typo-meta mt-3">Foto o video (opcional, hasta 6, máximo 50 MB cada uno):</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <label className={boton}>
+          Tomar foto
+          <input
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="sr-only"
+            onChange={(e) => {
+              agregar(e.target.files)
+              e.target.value = ''
+            }}
+          />
+        </label>
+        <label className={boton}>
+          Grabar video
+          <input
+            type="file"
+            accept="video/*"
+            capture="environment"
+            className="sr-only"
+            onChange={(e) => {
+              agregar(e.target.files)
+              e.target.value = ''
+            }}
+          />
+        </label>
+        <label className={boton}>
+          Elegir del celular o tableta
+          <input
+            type="file"
+            accept="image/*,video/*"
+            multiple
+            className="sr-only"
+            onChange={(e) => {
+              agregar(e.target.files)
+              e.target.value = ''
+            }}
+          />
+        </label>
+      </div>
+      {archivos.length > 0 ? (
+        <ul className="typo-meta mt-2 space-y-1">
+          {archivos.map((f, i) => (
+            <li key={`${f.name}-${i}`} className="flex items-center gap-2">
+              <span>
+                {f.type.startsWith('video/') ? 'Video' : 'Foto'} · {tamanoLegible(f.size)}
+              </span>
+              <button
+                type="button"
+                className="underline"
+                disabled={subiendo !== null}
+                onClick={() => setArchivos((antes) => antes.filter((_, k) => k !== i))}
+              >
+                Quitar
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {item.archivosPrepista ? (
+        <p className="typo-caption mt-2">Ya tiene {item.archivosPrepista} archivo(s) guardado(s); los nuevos se suman.</p>
+      ) : null}
+      {aviso ? <p className="typo-meta mt-2 text-flag-red">{aviso}</p> : null}
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={nota.trim().length < 3 || subiendo !== null}
+          className="typo-btn rounded-[10px] bg-gold px-4 py-2 text-bg disabled:opacity-50"
+          onClick={() =>
+            void hacer(async () => {
+              setSubiendo(0)
+              try {
+                await pistaExcusarPrepista(codigo, item.id!, nota.trim(), archivos, setSubiendo)
+                onCerrar()
+              } finally {
+                setSubiendo(null)
+              }
+            })
+          }
+        >
+          {subiendo === null
+            ? 'Guardar excusa'
+            : archivos.length > 0
+              ? `Subiendo ${Math.min(subiendo + 1, archivos.length)} de ${archivos.length}…`
+              : 'Guardando…'}
+        </button>
+        <button
+          type="button"
+          disabled={subiendo !== null}
+          className="typo-btn rounded-[10px] border border-border px-4 py-2"
+          onClick={onCerrar}
+        >
+          Cancelar
+        </button>
+      </div>
+      {nota.trim().length < 3 ? <p className="typo-caption mt-2">Escriba el motivo para poder guardar.</p> : null}
+    </div>
+  )
+}
+
+/** Nota de la excusa de pre-pista y botón para ver sus fotos y videos. */
+function ExcusaGuardada({ item, codigo }: { item: EjemplarPista; codigo: string }) {
+  const [archivos, setArchivos] = useState<ArchivoExcusa[] | null>(null)
+  const [cargando, setCargando] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  if (item.asistio !== false || !item.excusaPrepista) return null
+  const cuantos = item.archivosPrepista ?? 0
+  return (
+    <div className="mt-1">
+      <span className="typo-caption block text-flag-red">Excusado en pre-pista: {item.excusaPrepista}</span>
+      {cuantos > 0 ? (
+        archivos ? (
+          <div className="mt-2 flex flex-wrap gap-2">
+            {archivos.map((a) =>
+              a.tipo.startsWith('video/') ? (
+                <video key={a.url} src={a.url} controls playsInline className="max-h-64 max-w-full rounded-[10px]" />
+              ) : (
+                <a key={a.url} href={a.url} target="_blank" rel="noreferrer">
+                  <img src={a.url} alt="Foto de la excusa" className="max-h-64 max-w-full rounded-[10px]" />
+                </a>
+              ),
+            )}
+            <button type="button" className="typo-meta underline" onClick={() => setArchivos(null)}>
+              Ocultar
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="typo-meta mt-1 underline"
+            disabled={cargando}
+            onClick={async () => {
+              setCargando(true)
+              setError(null)
+              try {
+                setArchivos(await pistaArchivosPrepista(codigo, item.id!))
+              } catch (err) {
+                setError(err instanceof Error ? err.message : 'No se pudieron cargar.')
+              } finally {
+                setCargando(false)
+              }
+            }}
+          >
+            {cargando ? 'Cargando…' : `Ver ${cuantos === 1 ? 'la foto o video' : `las ${cuantos} fotos o videos`}`}
+          </button>
+        )
+      ) : null}
+      {error ? <span className="typo-caption block text-flag-red">{error}</span> : null}
+    </div>
   )
 }
 
@@ -1719,7 +1944,8 @@ function Mesa({
                       <DatosEjemplar item={item} fecha={estado.competencia.fecha} ninos={esNinos(clase)} />
                     </td>
                     <td className="px-3 py-2">
-                      {item.asistio === true ? 'Confirmado' : item.asistio === false ? 'No asistió' : '—'}
+                      {etiquetaAsistencia(item)}
+                      <ExcusaGuardada item={item} codigo={codigo} />
                     </td>
                     <td className="px-3 py-2">
                       {jueces.length > 0 ? (
@@ -1847,6 +2073,7 @@ function CasillaNumero({
 }
 
 function MesaAsistencia({ clase, codigo, hacer }: { clase: ClasePista; codigo: string; hacer: Hacer }) {
+  const [excusando, setExcusando] = useState<string | null>(null)
   const lista = numerados(clase)
   const presentes = lista.filter((item) => item.asistio === true).length
   return (
@@ -1861,8 +2088,9 @@ function MesaAsistencia({ clase, codigo, hacer }: { clase: ClasePista; codigo: s
             <span>
               <span className="font-display text-xl font-semibold text-gold">{item.numero}</span>
               <NombreEnPista item={item} ninos={esNinos(clase)} className="ml-2" />
+              <ExcusaGuardada item={item} codigo={codigo} />
             </span>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Boton
                 activo={item.asistio === true}
                 onClick={() => void hacer(() => pistaAsistencia(codigo, item.id!, item.asistio === true ? null : true))}
@@ -1870,12 +2098,25 @@ function MesaAsistencia({ clase, codigo, hacer }: { clase: ClasePista; codigo: s
                 Confirmado
               </Boton>
               <Boton
-                activo={item.asistio === false}
-                onClick={() => void hacer(() => pistaAsistencia(codigo, item.id!, item.asistio === false ? null : false))}
+                activo={item.asistio === false && !item.excusaPrepista}
+                onClick={() =>
+                  void hacer(() =>
+                    pistaAsistencia(codigo, item.id!, item.asistio === false && !item.excusaPrepista ? null : false),
+                  )
+                }
               >
                 No asistió
               </Boton>
+              <Boton
+                activo={item.asistio === false && Boolean(item.excusaPrepista)}
+                onClick={() => setExcusando(excusando === item.id ? null : (item.id ?? null))}
+              >
+                Excusado
+              </Boton>
             </div>
+            {excusando === item.id ? (
+              <ExcusarPrepista item={item} codigo={codigo} hacer={hacer} onCerrar={() => setExcusando(null)} />
+            ) : null}
           </li>
         ))}
       </ul>
@@ -2315,7 +2556,8 @@ function Acta({ clase, estado }: { clase: ClasePista; estado: EstadoPista }) {
               <td className={CELDA_IMPRESA}>{formatNombre(item.propietario)}</td>
               {ninos ? null : <td className={CELDA_IMPRESA}>{formatNombre(item.montador)}</td>}
               <td className={CELDA_IMPRESA}>
-                {item.asistio === true ? 'Confirmado' : item.asistio === false ? 'No asistió' : '—'}
+                {etiquetaAsistencia(item)}
+                {item.excusaPrepista ? ` · ${item.excusaPrepista}` : ''}
               </td>
               <td className={CELDA_IMPRESA}>
                 {clase.formatoA.filter((m) => m.numero === item.numero).length || '—'}

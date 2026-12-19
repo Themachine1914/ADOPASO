@@ -401,7 +401,7 @@ export const GUIA: CategoriaGuia[] = [
       {
         pregunta: '¿Qué hace la pre-pista?',
         respuesta:
-          'Ve la lista de la categoría que está en pista con el número y los mismos datos que la mesa técnica (nombre, sexo y edad, padre, madre, abuelo materno, criador, propietario y montador), y marca «Participante confirmado» o «No asistió». El que no asistió queda fuera: los jueces no lo pueden marcar ni votar. También pone los números con «Cambiar números».',
+          'Ve la lista de la categoría que está en pista con el número y los mismos datos que la mesa técnica (nombre, sexo y edad, padre, madre, abuelo materno, criador, propietario y montador), y marca «Participante confirmado» o «No asistió». El que no asistió queda fuera: los jueces no lo pueden marcar ni votar. Con «Excusado» lo saca antes de entrar a pista: escribe el porqué y, si quiere, toma una foto o un video con la cámara o lo elige del celular o la tableta (hasta 6, máximo 50 MB cada uno, unos 30 segundos de video). Queda fuera igual que «No asistió», y la mesa técnica ve la nota y puede abrir las fotos y videos. Si se equivocó, pulse «Participante confirmado» y la excusa se borra. También pone los números con «Cambiar números».',
         nota: 'Si la mesa técnica está digitando la categoría, la pre-pista solo mira hasta que la mesa encienda el interruptor «Pre-pista» arriba en su pantalla. Con el interruptor encendido, la pre-pista confirma y pone números, y la mesa ve los cambios en unos segundos. La mesa lo puede apagar cuando quiera.',
       },
       {
