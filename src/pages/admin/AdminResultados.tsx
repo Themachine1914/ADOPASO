@@ -150,7 +150,7 @@ export function AdminResultados() {
             const desierta = sinEjemplaresEnCompetencia(clase.ejemplares)
             const texto = desierta
               ? `¿Cerrar ${clase.categoria} como desierta? No queda ningún caballo en competencia y no pasa al gran campeonato.`
-              : `¿Cerrar ${clase.categoria}? Si el grupo clasifica, el 1.º y el 2.º pasan al gran campeonato cuando tienen 49 meses cumplidos.`
+              : `¿Cerrar ${clase.categoria}? Si el grupo clasifica, el 1.º y el 2.º pasan al gran campeonato.`
             if (!window.confirm(texto)) return
             void hacer(() => pistaFase(mesa, clase.id, 'cerrada', true))
           }}
@@ -435,7 +435,7 @@ function Cierre({
       <p className="typo-meta">
         {desierta
           ? 'Categoría desierta. No hay puestos y no pasa al gran campeonato.'
-          : 'Categoría cerrada. El 1.º y el 2.º ya están en el gran campeonato, si su grupo clasifica y tienen 49 meses cumplidos.'}
+          : 'Categoría cerrada. El 1.º y el 2.º ya están en el gran campeonato, si su grupo clasifica.'}
       </p>
       <ul className="space-y-1">
         {computo.map((fila) => (
