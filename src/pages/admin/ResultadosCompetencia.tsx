@@ -166,6 +166,8 @@ export function ResultadosCompetencia({
         {categorias.map((c) => {
           const conPuesto = c.filas.filter((f) => f.puesto != null).sort((a, b) => a.puesto! - b.puesto!)
           const desierta = desiertaDe(c)
+          // Jinetes y amazonas: se juzga al niño o la niña, así que va primero y en lugar de «Montador».
+          const ninos = esClaseEquitacion(c.categoria)
           return (
             <div key={c.claseId} className="overflow-hidden rounded-[12px] border border-border">
               <div className="flex flex-wrap items-center justify-between gap-2 bg-surface px-4 py-3">
@@ -181,10 +183,11 @@ export function ResultadosCompetencia({
                       <tr className="border-b border-border">
                         <th className="px-4 py-2">Puesto</th>
                         <th className="px-4 py-2">No.</th>
+                        {ninos ? <th className="px-4 py-2">Participante</th> : null}
                         <th className="px-4 py-2">Caballo</th>
                         <th className="px-4 py-2">Propietario</th>
                         <th className="px-4 py-2">Criador</th>
-                        <th className="px-4 py-2">Montador</th>
+                        {ninos ? null : <th className="px-4 py-2">Montador</th>}
                         <th className="px-4 py-2 text-right">Suma</th>
                         <th className="px-4 py-2 text-right">Puntos</th>
                       </tr>
@@ -194,12 +197,19 @@ export function ResultadosCompetencia({
                         <tr key={`${c.claseId}-${f.numero}`}>
                           <td className="px-4 py-2 font-semibold text-gold">{f.puesto}.º</td>
                           <td className="px-4 py-2">{f.numero}</td>
+                          {ninos ? (
+                            <td className="px-4 py-2 font-semibold">
+                              {f.montador ? formatNombre(f.montador) : <span className="text-flag-red">Sin participante</span>}
+                            </td>
+                          ) : null}
                           <td className="px-4 py-2">{formatNombre(f.caballoNombre)}</td>
                           <td className="px-4 py-2">{formatNombre(f.propietario)}</td>
                           <td className="px-4 py-2">{formatNombre(f.criador)}</td>
-                          <td className="px-4 py-2">
-                            {f.montador ? formatNombre(f.montador) : <span className="text-flag-red">Sin montador</span>}
-                          </td>
+                          {ninos ? null : (
+                            <td className="px-4 py-2">
+                              {f.montador ? formatNombre(f.montador) : <span className="text-flag-red">Sin montador</span>}
+                            </td>
+                          )}
                           <td className="px-4 py-2 text-right">{f.total}</td>
                           <td className="px-4 py-2 text-right font-semibold">{f.puntos}</td>
                         </tr>

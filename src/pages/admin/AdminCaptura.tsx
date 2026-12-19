@@ -31,6 +31,7 @@ import {
   pistaReabrirVotacion,
   pistaVotar,
   siguienteAccion,
+  esClaseEquitacion,
   type ClasePista,
   type EjemplarPista,
   type EstadoPista,
@@ -49,6 +50,7 @@ import {
   textoNotaComputo,
 } from '../../lib/computo'
 import { PasosFlujo } from '../../components/PasosFlujo'
+import { NombreEnPista, nombreParticipante } from '../../components/NombreEnPista'
 import { formatFechaEmision, formatNombre } from '../../lib/format'
 
 type Hacer = (accion: () => Promise<void>) => Promise<boolean>
@@ -234,7 +236,7 @@ function PasoAbrir({ clase, estado, hacer }: PasoBase) {
         titulo="Abrir la categoría"
         texto="Se cierra la inscripción y se numera desde el 1. Después la mesa técnica, o este respaldo, cambia números y confirma la asistencia."
       />
-      <ListaEjemplares estado={estado} lista={lista} />
+      <ListaEjemplares estado={estado} lista={lista} ninos={esClaseEquitacion(clase.categoria)} />
       <button
         type="button"
         className="typo-btn rounded-[10px] bg-gold px-4 py-2.5 text-bg"
@@ -261,7 +263,7 @@ function PasoSacar({ clase, estado, mesa, hacer, otra }: PasoBase & { otra: stri
       {otra ? (
         <p className="typo-meta text-flag-red">{otra} sigue en pista. Finalícela antes de sacar esta categoría.</p>
       ) : null}
-      <ListaEjemplares estado={estado} lista={clase.ejemplares} />
+      <ListaEjemplares estado={estado} lista={clase.ejemplares} ninos={esClaseEquitacion(clase.categoria)} />
       {sinNumero.length > 0 ? (
         <button
           type="button"
@@ -491,7 +493,7 @@ function PasoPrepista(base: PasoBase) {
                 etiqueta={`Número de ${item.nombre}`}
                 onGuardar={(numero) => base.hacer(() => pistaNumeroEjemplar(base.mesa, clase.id, item.id!, numero, true))}
               />
-              <Ficha item={item} fecha={estado.competencia.fecha} />
+              <Ficha item={item} fecha={estado.competencia.fecha} ninos={esClaseEquitacion(clase.categoria)} />
             </div>
             <div className="flex gap-2">
               <button
@@ -555,7 +557,7 @@ function PasoFormatoA(base: PasoBase) {
                 <tr key={item.id}>
                   <td className="px-3 py-2">
                     <span className="font-display text-xl font-semibold text-gold">{item.numero}</span>
-                    <span className="typo-name ml-2 text-sm">{formatNombre(item.nombre)}</span>
+                    <NombreEnPista item={item} ninos={esClaseEquitacion(clase.categoria)} className="ml-2" />
                   </td>
                   {puestos.map((puesto) => {
                     const marcado = clase.formatoA.some((marca) => marca.juezPuesto === puesto && marca.numero === item.numero)
@@ -729,8 +731,10 @@ function PasoCierre(base: PasoBase) {
       <ul className="typo-meta space-y-1">
         {lista.map((item) => (
           <li key={item.id}>
-            <span className="font-semibold text-ink">{item.numero}</span> {formatNombre(item.nombre)}
-            {item.montador ? ` · monta ${formatNombre(item.montador)}` : ' · sin montador'}
+            <span className="font-semibold text-ink">{item.numero}</span>{' '}
+            {esClaseEquitacion(clase.categoria)
+              ? `${nombreParticipante(item)} · caballo ${formatNombre(item.nombre)}`
+              : `${formatNombre(item.nombre)}${item.montador ? ` · monta ${formatNombre(item.montador)}` : ' · sin montador'}`}
             {item.asistio === false ? ' · no asistió' : ''}
             {item.excusa ? ` · ${etiquetaExcusa(item.excusa)}` : ''}
             {item.escogido && item.asistio !== false && !item.excusa ? ' · pasó' : ''}
@@ -758,7 +762,7 @@ function QuienPasa({ clase, mesa, hacer }: PasoBase) {
           <li key={item.id} className="flex items-center justify-between gap-3 bg-surface px-4 py-3">
             <span>
               <span className="font-display text-xl font-semibold text-gold">{item.numero}</span>
-              <span className="typo-name ml-2 text-sm">{formatNombre(item.nombre)}</span>
+              <NombreEnPista item={item} ninos={esClaseEquitacion(clase.categoria)} className="ml-2" />
             </span>
             <label className="typo-meta flex items-center gap-2">
               <input
@@ -814,7 +818,7 @@ function Excusas({ clase, estado, estilo, mesa, hacer }: PasoBase) {
           <li key={item.id} className="bg-surface px-4 py-3">
             <p>
               <span className="font-display text-xl font-semibold text-gold">{item.numero}</span>
-              <span className="typo-name ml-2 text-sm">{formatNombre(item.nombre)}</span>
+              <NombreEnPista item={item} ninos={esClaseEquitacion(clase.categoria)} className="ml-2" />
               {item.excusa ? <span className="typo-caption ml-2 text-flag-red">{etiquetaExcusa(item.excusa)}</span> : null}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -897,31 +901,33 @@ function AvisoJueces({ estado }: PasoBase) {
 }
 
 
-function ListaEjemplares({ lista, estado }: { estado: EstadoPista; lista: EjemplarPista[] }) {
+function ListaEjemplares({ lista, estado, ninos }: { estado: EstadoPista; lista: EjemplarPista[]; ninos: boolean }) {
   if (lista.length === 0) return <p className="typo-meta">Todavía no hay ejemplares en esta categoría.</p>
   return (
     <ul className="divide-y divide-border overflow-hidden rounded-[12px] border border-border">
       {lista.map((item) => (
         <li key={item.id ?? item.nombre} className="flex items-center gap-3 bg-surface px-4 py-3">
           <span className="w-10 text-center font-display text-2xl font-semibold text-gold">{item.numero ?? '—'}</span>
-          <Ficha item={item} fecha={estado.competencia.fecha} />
+          <Ficha item={item} fecha={estado.competencia.fecha} ninos={ninos} />
         </li>
       ))}
     </ul>
   )
 }
 
-function Ficha({ item, fecha }: { item: EjemplarPista; fecha: string }) {
+function Ficha({ item, fecha, ninos }: { item: EjemplarPista; fecha: string; ninos: boolean }) {
   const meses = mesesCumplidos(item.nacimiento, fecha)
+  // Jinetes y amazonas: el participante va primero y el caballo pasa a la línea de datos.
   const linea = [
+    ninos ? `caballo ${formatNombre(item.nombre)}` : null,
     meses != null ? `${meses} meses` : null,
-    item.montador ? `monta ${formatNombre(item.montador)}` : 'sin montador',
+    ninos ? null : item.montador ? `monta ${formatNombre(item.montador)}` : 'sin montador',
     item.propietario ? formatNombre(item.propietario) : null,
     item.registro ? `registro ${item.registro}` : null,
   ].filter(Boolean)
   return (
     <div>
-      <span className="typo-name block text-sm">{formatNombre(item.nombre)}</span>
+      <span className="typo-name block text-sm">{ninos ? nombreParticipante(item) : formatNombre(item.nombre)}</span>
       <span className="typo-meta block">{linea.join(' · ')}</span>
     </div>
   )
@@ -1096,7 +1102,10 @@ function Acta({
         <table className="mt-2 w-full border-collapse text-left text-sm">
           <thead>
             <tr>
-              {['No.', 'Caballo', 'Propietario', 'Montador', 'Pre-pista', 'Formato A', 'Pasa', 'Excusa'].map((columna) => (
+              {(esClaseEquitacion(clase.categoria)
+                ? ['No.', 'Participante', 'Caballo', 'Propietario', 'Pre-pista', 'Formato A', 'Pasa', 'Excusa']
+                : ['No.', 'Caballo', 'Propietario', 'Montador', 'Pre-pista', 'Formato A', 'Pasa', 'Excusa']
+              ).map((columna) => (
                 <th key={columna} className={CELDA}>
                   {columna}
                 </th>
@@ -1107,9 +1116,10 @@ function Acta({
             {lista.map((item) => (
               <tr key={item.id}>
                 <td className={CELDA}>{item.numero}</td>
+                {esClaseEquitacion(clase.categoria) ? <td className={CELDA}>{formatNombre(item.montador)}</td> : null}
                 <td className={CELDA}>{formatNombre(item.nombre)}</td>
                 <td className={CELDA}>{formatNombre(item.propietario)}</td>
-                <td className={CELDA}>{formatNombre(item.montador)}</td>
+                {esClaseEquitacion(clase.categoria) ? null : <td className={CELDA}>{formatNombre(item.montador)}</td>}
                 <td className={CELDA}>{item.asistio === true ? 'Confirmado' : item.asistio === false ? 'No asistió' : '—'}</td>
                 <td className={CELDA}>{clase.formatoA.filter((marca) => marca.numero === item.numero).length || '—'}</td>
                 <td className={CELDA}>{item.escogido && !item.excusa ? 'Sí' : ''}</td>
@@ -1225,7 +1235,7 @@ function computoDe(clase: ClasePista, puestos: number[]) {
   return hoja(
     numerados(clase).map((item) => ({
       numero: item.numero!,
-      nombre: item.nombre ?? '',
+      nombre: (esClaseEquitacion(clase.categoria) ? item.montador : item.nombre) ?? '',
       escogido: item.escogido && !item.excusa,
     })),
     puestos,
