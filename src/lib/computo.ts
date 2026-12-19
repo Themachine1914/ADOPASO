@@ -106,7 +106,8 @@ interface VotoComputo {
 /**
  * Hoja de cómputo: cada juez aporta el número de lugar (1 es mejor); si un juez no lo votó, cuenta
  * SIN_VOTO (6). Entra en el orden todo ejemplar con al menos un voto. Gana la suma más baja; si
- * empatan, gana quien tenga más primeros, luego más segundos… y por último el número menor.
+ * empatan, gana quien tenga a la mayoría de los jueces a su favor (lo pusieron más arriba);
+ * si sigue el empate, más primeros, luego más segundos… y por último el número menor.
  * Con el primer lugar desierto, el mejor de la hoja queda 2.º, el siguiente 3.º… (igual que
  * resultados_competencia en la base).
  */
@@ -132,10 +133,21 @@ export function hojaDeComputo(
     return { numero: ejemplar.numero, nombre: ejemplar.nombre, porJuez, total, completo, puesto: null }
   })
 
-  const ordenadas = filas
-    .filter((fila) => fila.total != null)
+  // Empate en la suma: gana quien tenga a la mayoría de los jueces a su favor frente a los
+  // otros empatados (cada juez lo puso más arriba). Con más de dos empatados cuenta a cuántos
+  // de ellos le gana así.
+  const votadas = filas.filter((fila) => fila.total != null)
+  const mayoria = new Map<number, number>()
+  for (const fila of votadas) {
+    const rivales = votadas.filter((otra) => otra !== fila && otra.total === fila.total)
+    mayoria.set(fila.numero, rivales.filter((otra) => ganaPorMayoria(fila, otra)).length)
+  }
+
+  const ordenadas = votadas
     .sort((a, b) => {
       if (a.total !== b.total) return (a.total ?? 0) - (b.total ?? 0)
+      const porMayoria = (mayoria.get(b.numero) ?? 0) - (mayoria.get(a.numero) ?? 0)
+      if (porMayoria !== 0) return porMayoria
       for (let lugar = 1; lugar <= 5; lugar += 1) {
         const deA = a.porJuez.filter((n) => n === lugar).length
         const deB = b.porJuez.filter((n) => n === lugar).length
@@ -150,6 +162,19 @@ export function hojaDeComputo(
   })
 
   return filas
+}
+
+/** Más jueces pusieron a «a» por encima de «b» que al revés. Donde un juez no votó cuenta 6. */
+function ganaPorMayoria(a: FilaComputo, b: FilaComputo): boolean {
+  let aFavor = 0
+  let enContra = 0
+  a.porJuez.forEach((lugarA, i) => {
+    const deA = lugarA ?? SIN_VOTO
+    const deB = b.porJuez[i] ?? SIN_VOTO
+    if (deA < deB) aFavor += 1
+    else if (deA > deB) enContra += 1
+  })
+  return aFavor > enContra
 }
 
 /**
