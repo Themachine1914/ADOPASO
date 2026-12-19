@@ -1274,6 +1274,10 @@ export interface EstadoPista {
     estado: string
     simulacion: boolean
     etiquetaJueces?: EstiloJueces
+    /** La mesa técnica activó la pre-pista: confirma y numera aunque la mesa digite. */
+    prepistaActiva?: boolean
+    /** Hay un código de pre-pista en esta competencia. */
+    hayPrepista?: boolean
   }
   jueces: Array<{ puesto: number; nombre: string | null }>
   /** Categoría que la mesa técnica tiene en pista. */
@@ -1300,6 +1304,11 @@ export async function estadoPista(codigo: string): Promise<EstadoPista> {
   // Por si la base todavía no trae los campos nuevos.
   return {
     ...estado,
+    competencia: {
+      ...estado.competencia,
+      prepistaActiva: estado.competencia.prepistaActiva ?? false,
+      hayPrepista: estado.competencia.hayPrepista ?? true,
+    },
     claseActiva: estado.claseActiva ?? null,
     clases: estado.clases.map((clase) => ({
       ...clase,
@@ -1502,6 +1511,15 @@ export async function pistaAbrirGran(codigo: string, claseId: string, manual = f
     p_clase: claseId,
     p_manual: manual,
   })
+  if (error) throw mensaje(error)
+}
+
+/** Mesa: enciende o apaga la pre-pista de la competencia. */
+export async function pistaPrepistaActiva(codigo: string, activa: boolean): Promise<void> {
+  const { error } = await supabase.rpc('acceso_prepista_activa', { p_codigo: codigo, p_activa: activa })
+  if (error?.code === 'PGRST202' || error?.code === '42883') {
+    throw new Error('Este interruptor todavía no está activo en la base de datos.')
+  }
   if (error) throw mensaje(error)
 }
 
