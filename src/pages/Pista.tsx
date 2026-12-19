@@ -1683,7 +1683,15 @@ function Mesa({
             : 'Suma de los lugares de cada juez. La suma más baja queda primera.'}
         </p>
         {clase.esGranCampeonato ? null : <Narrador clase={clase} estado={estado} computo={computo} />}
-        <TablaComputo estilo={estiloDe(estado)} computo={computo} puestos={puestos} gran={clase.esGranCampeonato} />
+        <TablaComputo
+          estilo={estiloDe(estado)}
+          computo={computo}
+          puestos={puestos}
+          gran={clase.esGranCampeonato}
+          fichas={lista}
+          fecha={estado.competencia.fecha}
+          ninos={esNinos(clase)}
+        />
         {computo.length === 0 ? <p className="typo-meta mt-2">Todavía no hay ejemplares en el recorrido individual.</p> : null}
       </section>
     </div>
@@ -2068,12 +2076,19 @@ function TablaComputo({
   impresa,
   estilo = 'numero',
   gran = false,
+  fichas,
+  fecha,
+  ninos = false,
 }: {
   computo: ReturnType<typeof hojaDeComputo>
   puestos: number[]
   impresa?: boolean
   estilo?: EstiloJueces
   gran?: boolean
+  /** En pantalla, la mesa ve la ficha completa de cada fila, como en la lista de ejemplares. */
+  fichas?: EjemplarPista[]
+  fecha?: string
+  ninos?: boolean
 }) {
   const celda = impresa ? CELDA_IMPRESA : 'px-3 py-2'
   return (
@@ -2092,12 +2107,25 @@ function TablaComputo({
           </tr>
         </thead>
         <tbody className={impresa ? '' : 'divide-y divide-border'}>
-          {computo.map((fila) => (
-            <tr key={fila.numero}>
-              <th className={`${celda} text-left`}>
-                {fila.numero}
-                <span className={impresa ? 'block text-xs font-normal' : 'typo-meta block font-normal'}>{formatNombre(fila.nombre)}</span>
-              </th>
+          {computo.map((fila) => {
+            const ficha = impresa || !fecha ? undefined : fichas?.find((item) => item.numero === fila.numero)
+            return (
+              <tr key={fila.numero}>
+                <th className={`${celda} text-left align-top`}>
+                  {ficha && fecha ? (
+                    <>
+                      <span className="font-display text-xl font-semibold text-gold">{fila.numero}</span>
+                      <span className="block font-normal">
+                        <DatosEjemplar item={ficha} fecha={fecha} ninos={ninos} />
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      {fila.numero}
+                      <span className={impresa ? 'block text-xs font-normal' : 'typo-meta block font-normal'}>{formatNombre(fila.nombre)}</span>
+                    </>
+                  )}
+                </th>
               {fila.porJuez.map((n, i) => (
                 <td key={i} className={celda}>
                   {textoNotaComputo(n, fila.total, gran, computo.length)}
@@ -2108,7 +2136,8 @@ function TablaComputo({
                 {gran && fila.puesto ? PREMIO_GRAN[fila.puesto] : (fila.puesto ?? '')}
               </td>
             </tr>
-          ))}
+            )
+          })}
         </tbody>
       </table>
     </div>
