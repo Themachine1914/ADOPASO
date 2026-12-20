@@ -2145,6 +2145,25 @@ function Mesa({
         ) : null}
       </section>
 
+      {clase.esGranCampeonato && clase.ejemplares.some((e) => e.agregadoTarde && e.numero != null) ? (
+        <section className="rounded-[12px] border border-flag-red/60 bg-surface p-4">
+          <p className="typo-label text-flag-red">Entraron clasificados después de empezar la votación</p>
+          <ul className="typo-meta mt-2 space-y-1">
+            {clase.ejemplares
+              .filter((e) => e.agregadoTarde && e.numero != null)
+              .map((e) => (
+                <li key={e.id ?? e.numero}>
+                  <span className="font-semibold text-gold">{e.numero}</span> {formatNombre(e.nombre ?? '')}
+                  {e.origen ? ` · ${e.origenPuesto}.º de ${e.origen}` : ''}
+                </li>
+              ))}
+          </ul>
+          <p className="typo-caption mt-2">
+            Los jueces que ya votaron tienen que incluirlos. Si alguno ya finalizó su libreta, pulse «Reabrir» en ese juez.
+          </p>
+        </section>
+      ) : null}
+
       <section className="rounded-[12px] border border-gold/60 bg-surface p-4">
         <p className="typo-label">{clase.esGranCampeonato ? 'Clasificados' : 'Para el narrador · pasan al recorrido individual'}</p>
         <p className="mt-2 font-display text-2xl font-semibold uppercase text-ink">{clase.categoria}</p>
