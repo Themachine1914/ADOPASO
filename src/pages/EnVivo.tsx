@@ -443,7 +443,7 @@ function NumeroInsignia({ numero, grande = false }: { numero: number; grande?: b
   )
 }
 
-function Nombres({ e, ninos }: { e: EjemplarVivo; ninos: boolean }) {
+function Nombres({ e, ninos, envolver = false }: { e: EjemplarVivo; ninos: boolean; envolver?: boolean }) {
   const principal = ninos ? formatNombre(e.montador) : formatNombre(e.nombre)
   const detalle = ninos
     ? `en ${formatNombre(e.nombre)}`
@@ -452,8 +452,8 @@ function Nombres({ e, ninos }: { e: EjemplarVivo; ninos: boolean }) {
         .join(' · ')
   return (
     <span className="min-w-0">
-      <span className="block truncate font-semibold text-ink">{principal}</span>
-      {detalle && <span className="typo-caption block truncate">{detalle}</span>}
+      <span className={`block font-semibold text-ink ${envolver ? 'break-words leading-snug' : 'truncate'}`}>{principal}</span>
+      {detalle && <span className={`typo-caption block ${envolver ? 'break-words' : 'truncate'}`}>{detalle}</span>}
     </span>
   )
 }
@@ -502,7 +502,14 @@ function TablaVotos({ clase, estilo, compacta = false }: { clase: ClaseVivo; est
             <th className="typo-label px-2 py-2.5 sm:px-3">Ejemplar</th>
             {clase.jueces.map((j) => (
               <th key={j} className="typo-label px-2 py-2.5 text-center">
-                {compacta ? `J${etiquetaJuez(j, estilo)}` : nombreJuez(j, estilo)}
+                {compacta ? (
+                  `J${etiquetaJuez(j, estilo)}`
+                ) : (
+                  <>
+                    <span className="sm:hidden">J{etiquetaJuez(j, estilo)}</span>
+                    <span className="hidden sm:inline">{nombreJuez(j, estilo)}</span>
+                  </>
+                )}
               </th>
             ))}
             <th className="typo-label px-2 py-2.5 sm:px-3 text-center">Suma</th>
@@ -514,7 +521,7 @@ function TablaVotos({ clase, estilo, compacta = false }: { clase: ClaseVivo; est
             const podio = f.puesto != null && f.puesto <= 3
             return (
               <tr key={f.numero} className={`border-t border-border/70 ${f.puesto === 1 ? 'bg-gold/10' : ''}`}>
-                <td className="px-2 py-2.5 sm:px-3 align-middle">
+                <td className="whitespace-nowrap px-2 py-2.5 sm:px-3 align-middle">
                   {f.puesto != null ? (
                     <span className={`font-semibold ${podio ? 'text-gold' : 'text-ink'}`}>{tituloLugar(clase, f.puesto)}</span>
                   ) : (
@@ -522,9 +529,9 @@ function TablaVotos({ clase, estilo, compacta = false }: { clase: ClaseVivo; est
                   )}
                 </td>
                 <td className="px-2 py-2.5 sm:px-3">
-                  <span className="flex items-center gap-2.5">
+                  <span className="flex items-center gap-2 sm:gap-2.5">
                     <NumeroInsignia numero={f.numero} />
-                    {e ? <Nombres e={e} ninos={ninos} /> : <span>{formatNombre(f.nombre)}</span>}
+                    {e ? <Nombres e={e} ninos={ninos} envolver /> : <span className="break-words">{formatNombre(f.nombre)}</span>}
                   </span>
                 </td>
                 {f.porJuez.map((valor, i) => {
