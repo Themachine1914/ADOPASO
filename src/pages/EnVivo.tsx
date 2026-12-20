@@ -17,6 +17,7 @@ import {
   type ClaseVivo,
   type EjemplarVivo,
   type EnVivo as DatosEnVivo,
+  nombreCategoria,
 } from '../lib/enVivo'
 import { LazoLugar } from '../components/LazoLugar'
 
@@ -243,7 +244,7 @@ function VistaPagina({ datos }: { datos: DatosEnVivo }) {
               <li key={c.id} className="flex items-center justify-between gap-3 rounded-[10px] border border-border bg-surface/60 px-4 py-3">
                 <span className="min-w-0">
                   <span className="typo-label block">{eventoDeCategoria(c)}</span>
-                  <span className="text-sm font-medium text-ink">{formatNombre(c.categoria)}</span>
+                  <span className="text-sm font-medium text-ink">{nombreCategoria(c)}</span>
                 </span>
                 <span className="typo-caption shrink-0">{c.ejemplares.length} {c.ejemplares.length === 1 ? 'inscrito' : 'inscritos'}</span>
               </li>
@@ -326,7 +327,7 @@ function TarjetaEnPista({ clase, estilo }: { clase: ClaseVivo; estilo: EstiloJue
           <p className="typo-eyebrow">{eventoDeCategoria(clase)}</p>
           <PasosFase clase={clase} />
         </div>
-        <h3 className="typo-name-lg mt-2">{formatNombre(clase.categoria)}</h3>
+        <h3 className="typo-name-lg mt-2">{nombreCategoria(clase)}</h3>
         <p className="typo-caption mt-1">
           {presentes.length} {presentes.length === 1 ? 'ejemplar en pista' : 'ejemplares en pista'}
           {mostrarFinal && ` · ${enLaFinal(clase).length} en la votación final`}
@@ -605,7 +606,7 @@ function Resultados({ datos }: { datos: DatosEnVivo }) {
   const visibles = cerradas.filter((c) => {
     if (evento !== 'Todas' && eventoDeCategoria(c) !== evento) return false
     if (!q) return true
-    if (normalize(c.categoria).includes(q)) return true
+    if (normalize(nombreCategoria(c)).includes(q)) return true
     return c.ejemplares.some((e) =>
       [e.nombre, e.montador, e.propietario, e.criador, String(e.numero)].some((t) => normalize(t).includes(q)),
     )
@@ -695,7 +696,7 @@ function TarjetaResultado({ clase, estilo }: { clase: ClaseVivo; estilo: EstiloJ
           <p className="typo-eyebrow">{eventoDeCategoria(clase)}</p>
           {clase.cerradaEn && <span className="typo-caption">Cerrada {hora(clase.cerradaEn)}</span>}
         </div>
-        <h3 className="typo-name mt-1.5">{formatNombre(clase.categoria)}</h3>
+        <h3 className="typo-name mt-1.5">{nombreCategoria(clase)}</h3>
         {clase.primeroDesierto && (
           <p className="mt-2 rounded-[8px] border border-gold/40 bg-gold/10 px-3 py-1.5 text-xs text-gold">
             Primer lugar desierto: los jueces no otorgaron el primero.
@@ -766,7 +767,7 @@ function VistaPantalla({ datos }: { datos: DatosEnVivo }) {
                   <p className="typo-eyebrow">{eventoDeCategoria(c)}</p>
                   {c.cerradaEn && <span className="typo-caption">{hora(c.cerradaEn)}</span>}
                 </div>
-                <h3 className="typo-name mt-1">{formatNombre(c.categoria)}</h3>
+                <h3 className="typo-name mt-1">{nombreCategoria(c)}</h3>
                 <div className="mt-3">
                   <Podio clase={c} />
                 </div>

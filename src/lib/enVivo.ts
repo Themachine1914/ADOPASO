@@ -1,6 +1,7 @@
 import { etiquetaModalidad, modalidadDeClase } from './campeonato'
 import { hojaDeComputo, hojaGranCampeonato, type FilaComputo } from './computo'
 import type { EstiloJueces } from './competencia'
+import { formatNombre } from './format'
 import { supabase, supabaseConfigurado } from './supabase'
 
 /** Pantalla pública «En vivo»: lo que devuelve publico_en_vivo en la base. */
@@ -182,12 +183,45 @@ export function resultadoDe(c: ClaseVivo): Resultado {
 const GRAN_MASC = ['', 'Gran campeón', 'Gran campeón reservado', '1.er finalista', '2.º finalista', '3.er finalista', '4.º finalista']
 const GRAN_FEM = ['', 'Gran campeona', 'Gran campeona reservada', '1.ª finalista', '2.ª finalista', '3.ª finalista', '4.ª finalista']
 
-/** Título del lugar: «1.º» o, en el gran campeonato, «Gran campeona». */
+const CAMP_MASC = ['', 'Campeón', 'Campeón reservado', '1.er finalista', '2.º finalista', '3.er finalista', '4.º finalista']
+const CAMP_FEM = ['', 'Campeona', 'Campeona reservada', '1.ª finalista', '2.ª finalista', '3.ª finalista', '4.ª finalista']
+
+/**
+ * Categorías de paso fino de potros y potrancas que se premian como un campeonato dentro de su
+ * propia categoría (regla de Genesis, 20 dic): 31-35 meses es «Proceso» y 36-48 meses es
+ * «Campeonato Joven». Solo cambia cómo se muestran; el cómputo y el ranking siguen igual.
+ */
+export type PremiacionEspecial = 'proceso' | 'joven'
+
+export function premiacionEspecial(c: ClaseVivo): PremiacionEspecial | null {
+  if (c.esGranCampeonato) return null
+  const n = c.categoria.toLowerCase()
+  if (!n.includes('paso fino') || !/\bpotr(o|a)/.test(n)) return null
+  if (/\b31 a 35\b/.test(n)) return 'proceso'
+  if (/\b36 a 48\b/.test(n)) return 'joven'
+  return null
+}
+
+/** Nombre de la categoría para el público, con «(Proceso)» o «(Campeonato Joven)» donde toca. */
+export function nombreCategoria(c: ClaseVivo): string {
+  const base = formatNombre(c.categoria)
+  const tipo = premiacionEspecial(c)
+  if (tipo === 'proceso') return `${base} (Proceso)`
+  if (tipo === 'joven') return `${base} (Campeonato Joven)`
+  return base
+}
+
+/** Se premia con títulos y lazos de campeonato: el gran campeonato y las de Proceso y Campeonato Joven. */
+function comoCampeonato(c: ClaseVivo): boolean {
+  return c.esGranCampeonato || premiacionEspecial(c) != null
+}
+
+const esFemenina = (c: ClaseVivo) => /campeona|yegua|potranca/i.test(c.categoria)
+
+/** Título del lugar: «1.º», en el gran campeonato «Gran campeona», en Proceso o Campeonato Joven «Campeona». */
 export function tituloLugar(c: ClaseVivo, puesto: number): string {
-  if (c.esGranCampeonato) {
-    const fem = /campeona|yegua|potranca/i.test(c.categoria)
-    return (fem ? GRAN_FEM : GRAN_MASC)[puesto] ?? `${puesto}.º`
-  }
+  if (c.esGranCampeonato) return (esFemenina(c) ? GRAN_FEM : GRAN_MASC)[puesto] ?? `${puesto}.º`
+  if (premiacionEspecial(c)) return (esFemenina(c) ? CAMP_FEM : CAMP_MASC)[puesto] ?? `${puesto}.º`
   return `${puesto}.º`
 }
 
@@ -208,13 +242,14 @@ const LAZO_CAMPEONATO: ColorLazo[][] = [[], ['azul', 'rojo'], ['rojo', 'azul'], 
 
 /** Colores del lazo de un puesto (1 = primero). Vacío si ese puesto no lleva lazo. */
 export function lazoDe(c: ClaseVivo, puesto: number): ColorLazo[] {
-  return (c.esGranCampeonato ? LAZO_CAMPEONATO : LAZO_CATEGORIA)[puesto] ?? []
+  return (comoCampeonato(c) ? LAZO_CAMPEONATO : LAZO_CATEGORIA)[puesto] ?? []
 }
 
-/** Etiqueta corta del puesto para la insignia: «1» o, en el campeonato, «GC», «R», «F1»… */
+/** Etiqueta corta del puesto: «1»; en el campeonato «GC», «R», «F1»…; en Proceso y Campeonato Joven «C», «R», «F1»… */
 export function lugarCorto(c: ClaseVivo, puesto: number): string {
-  if (!c.esGranCampeonato) return String(puesto)
-  return puesto === 1 ? 'GC' : puesto === 2 ? 'R' : `F${puesto - 2}`
+  if (!comoCampeonato(c) || puesto > 6) return String(puesto)
+  if (puesto === 1) return c.esGranCampeonato ? 'GC' : 'C'
+  return puesto === 2 ? 'R' : `F${puesto - 2}`
 }
 
 /** Puesto (1 = primero) que corresponde a un lugar escrito en la libreta. */
@@ -245,6 +280,7 @@ export function libretaDe(c: ClaseVivo, juez: number): Array<{ lugar: string; ej
 }
 
 export function etiquetaLugarLibreta(c: ClaseVivo, lugar: string): string {
+  if (premiacionEspecial(c)) return lugarCorto(c, Number(lugar))
   if (!c.esGranCampeonato) return `${lugar}.º`
   if (lugar === 'GC') return 'GC'
   if (lugar === 'GCR') return 'GCR'

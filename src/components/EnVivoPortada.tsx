@@ -10,6 +10,7 @@ import {
   tituloLugar,
   type ClaseVivo,
   type EnVivo,
+  nombreCategoria,
 } from '../lib/enVivo'
 import { LazoLugar } from './LazoLugar'
 
@@ -103,7 +104,7 @@ export function EnVivoPortada() {
             <ul className="mt-2 space-y-1.5">
               {enPista.slice(0, 3).map((c) => (
                 <li key={c.id} className="flex items-baseline justify-between gap-3">
-                  <span className="min-w-0 truncate text-sm font-semibold text-ink">{formatNombre(c.categoria)}</span>
+                  <span className="min-w-0 truncate text-sm font-semibold text-ink">{nombreCategoria(c)}</span>
                   <span className="shrink-0 text-xs font-medium text-gold">{FASE[c.fase]}</span>
                 </li>
               ))}
@@ -117,7 +118,7 @@ export function EnVivoPortada() {
           {ultima && ganador ? (
             <div className="mt-2">
               <p className="typo-caption">
-                {eventoDeCategoria(ultima)} · {formatNombre(ultima.categoria)}
+                {eventoDeCategoria(ultima)} · {nombreCategoria(ultima)}
               </p>
               <p className="mt-1 flex items-center gap-2">
                 <LazoLugar clase={ultima} puesto={ganador.puesto ?? 1} tam="sm" />
