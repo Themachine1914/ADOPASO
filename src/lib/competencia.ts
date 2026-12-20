@@ -1044,6 +1044,8 @@ export interface EjemplarPista {
   excusaPrepista?: string | null
   /** Cuántas fotos o videos tiene esa excusa. */
   archivosPrepista?: number
+  /** Gran campeonato: entró después de que algún juez ya votó. */
+  agregadoTarde?: boolean
 }
 
 /** Texto de la columna «Pre-pista»: Confirmado, Excusado, No asistió o —. */
