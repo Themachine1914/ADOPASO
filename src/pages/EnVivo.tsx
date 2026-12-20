@@ -319,7 +319,7 @@ function TarjetaEnPista({ clase, estilo }: { clase: ClaseVivo; estilo: EstiloJue
   const mostrarFinal = clase.fase === 'individual' || votando
 
   return (
-    <article className="@container overflow-hidden rounded-[var(--radius-card)] border border-gold/40 bg-surface shadow-[0_0_0_1px_rgba(212,175,55,0.08),0_20px_50px_-30px_rgba(212,175,55,0.45)]">
+    <article className="@container min-w-0 overflow-hidden rounded-[var(--radius-card)] border border-gold/40 bg-surface shadow-[0_0_0_1px_rgba(212,175,55,0.08),0_20px_50px_-30px_rgba(212,175,55,0.45)]">
       <header className="border-b border-border bg-surface-elevated/60 px-5 py-4 md:px-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="typo-eyebrow">{eventoDeCategoria(clase)}</p>
@@ -443,7 +443,7 @@ function NumeroInsignia({ numero, grande = false }: { numero: number; grande?: b
   )
 }
 
-function Nombres({ e, ninos }: { e: EjemplarVivo; ninos: boolean }) {
+function Nombres({ e, ninos, envolver = false }: { e: EjemplarVivo; ninos: boolean; envolver?: boolean }) {
   const principal = ninos ? formatNombre(e.montador) : formatNombre(e.nombre)
   const detalle = ninos
     ? `en ${formatNombre(e.nombre)}`
@@ -452,8 +452,8 @@ function Nombres({ e, ninos }: { e: EjemplarVivo; ninos: boolean }) {
         .join(' · ')
   return (
     <span className="min-w-0">
-      <span className="block truncate font-semibold text-ink">{principal}</span>
-      {detalle && <span className="typo-caption block truncate">{detalle}</span>}
+      <span className={`block font-semibold text-ink ${envolver ? 'break-words leading-snug' : 'truncate'}`}>{principal}</span>
+      {detalle && <span className={`typo-caption block ${envolver ? 'break-words' : 'truncate'}`}>{detalle}</span>}
     </span>
   )
 }
@@ -495,17 +495,24 @@ function TablaVotos({ clase, estilo, compacta = false }: { clase: ClaseVivo; est
 
   return (
     <div className="overflow-x-auto rounded-[10px] border border-border">
-      <table className="w-full min-w-[30rem] border-collapse text-sm">
+      <table className="w-full min-w-[19rem] border-collapse text-sm">
         <thead>
           <tr className="bg-surface-elevated/70 text-left">
-            <th className="typo-label px-3 py-2.5">Lugar</th>
-            <th className="typo-label px-3 py-2.5">Ejemplar</th>
+            <th className="typo-label px-2 py-2.5 sm:px-3">Lugar</th>
+            <th className="typo-label px-2 py-2.5 sm:px-3">Ejemplar</th>
             {clase.jueces.map((j) => (
               <th key={j} className="typo-label px-2 py-2.5 text-center">
-                {compacta ? `J${etiquetaJuez(j, estilo)}` : nombreJuez(j, estilo)}
+                {compacta ? (
+                  `J${etiquetaJuez(j, estilo)}`
+                ) : (
+                  <>
+                    <span className="sm:hidden">J{etiquetaJuez(j, estilo)}</span>
+                    <span className="hidden sm:inline">{nombreJuez(j, estilo)}</span>
+                  </>
+                )}
               </th>
             ))}
-            <th className="typo-label px-3 py-2.5 text-center">Suma</th>
+            <th className="typo-label px-2 py-2.5 sm:px-3 text-center">Suma</th>
           </tr>
         </thead>
         <tbody>
@@ -514,17 +521,17 @@ function TablaVotos({ clase, estilo, compacta = false }: { clase: ClaseVivo; est
             const podio = f.puesto != null && f.puesto <= 3
             return (
               <tr key={f.numero} className={`border-t border-border/70 ${f.puesto === 1 ? 'bg-gold/10' : ''}`}>
-                <td className="px-3 py-2.5 align-middle">
+                <td className="whitespace-nowrap px-2 py-2.5 sm:px-3 align-middle">
                   {f.puesto != null ? (
                     <span className={`font-semibold ${podio ? 'text-gold' : 'text-ink'}`}>{tituloLugar(clase, f.puesto)}</span>
                   ) : (
                     <span className="text-muted">—</span>
                   )}
                 </td>
-                <td className="px-3 py-2.5">
-                  <span className="flex items-center gap-2.5">
+                <td className="px-2 py-2.5 sm:px-3">
+                  <span className="flex items-center gap-2 sm:gap-2.5">
                     <NumeroInsignia numero={f.numero} />
-                    {e ? <Nombres e={e} ninos={ninos} /> : <span>{formatNombre(f.nombre)}</span>}
+                    {e ? <Nombres e={e} ninos={ninos} envolver /> : <span className="break-words">{formatNombre(f.nombre)}</span>}
                   </span>
                 </td>
                 {f.porJuez.map((valor, i) => {
@@ -544,7 +551,7 @@ function TablaVotos({ clase, estilo, compacta = false }: { clase: ClaseVivo; est
                     </td>
                   )
                 })}
-                <td className="px-3 py-2.5 text-center font-mono text-base font-semibold text-ink">
+                <td className="px-2 py-2.5 sm:px-3 text-center font-mono text-base font-semibold text-ink">
                   {conLugares && f.total != null ? f.total : '—'}
                 </td>
               </tr>
@@ -656,7 +663,7 @@ function Resultados({ datos }: { datos: DatosEnVivo }) {
 
 const MEDALLA = ['', 'bg-gold text-bg', 'bg-[#c9ced6] text-bg', 'bg-[#b07a45] text-bg']
 
-function Podio({ clase, max = 3 }: { clase: ClaseVivo; max?: number }) {
+function Podio({ clase, max = Number.POSITIVE_INFINITY }: { clase: ClaseVivo; max?: number }) {
   const ninos = esDeNinos(clase)
   const { filas } = resultadoDe(clase)
   const con = filas.filter((f) => f.puesto != null).slice(0, max)
@@ -692,7 +699,7 @@ function TarjetaResultado({ clase, estilo }: { clase: ClaseVivo; estilo: EstiloJ
   const ninos = esDeNinos(clase)
   const fuera = clase.ejemplares.filter((e) => e.excusado || e.noAsistio)
   return (
-    <article className={`rounded-[var(--radius-card)] border bg-surface ${clase.esGranCampeonato ? 'border-gold/50' : 'border-border'}`}>
+    <article className={`min-w-0 rounded-[var(--radius-card)] border bg-surface ${clase.esGranCampeonato ? 'border-gold/50' : 'border-border'}`}>
       <div className="px-5 pt-5">
         <div className="flex items-center justify-between gap-2">
           <p className="typo-eyebrow">{eventoDeCategoria(clase)}</p>
