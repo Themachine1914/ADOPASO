@@ -2264,9 +2264,7 @@ function Mesa({
         </p>
       </section>
 
-      {clase.fase === 'prepista' || clase.fase === 'formato_a' ? (
-        <MesaAsistencia clase={clase} codigo={codigo} hacer={hacer} />
-      ) : null}
+      {clase.fase === 'prepista' ? <MesaAsistencia clase={clase} codigo={codigo} hacer={hacer} /> : null}
       {clase.fase === 'prepista' ? <AsignarNumeros clase={clase} codigo={codigo} hacer={hacer} /> : null}
       {clase.fase === 'formato_a' ? <MesaFormatoA clase={clase} estado={estado} codigo={codigo} hacer={hacer} /> : null}
       {clase.fase === 'formato_a' || clase.fase === 'individual' || clase.fase === 'votacion' ? (
@@ -2335,6 +2333,9 @@ function Mesa({
           </ul>
         </section>
       ) : null}
+
+      {/* En Formato A la asistencia ya se eligió en el paso anterior: queda al final, se puede cambiar. */}
+      {clase.fase === 'formato_a' ? <MesaAsistencia clase={clase} codigo={codigo} hacer={hacer} /> : null}
     </div>
   )
 }
