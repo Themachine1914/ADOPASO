@@ -11,6 +11,7 @@ import {
   type ClaseVivo,
   type EnVivo,
 } from '../lib/enVivo'
+import { LazoLugar } from './LazoLugar'
 
 /** En la portada basta con leer cada 20 segundos. */
 const REFRESCO_MS = 20000
@@ -118,7 +119,8 @@ export function EnVivoPortada() {
               <p className="typo-caption">
                 {eventoDeCategoria(ultima)} · {formatNombre(ultima.categoria)}
               </p>
-              <p className="mt-1 flex items-baseline gap-2">
+              <p className="mt-1 flex items-center gap-2">
+                <LazoLugar clase={ultima} puesto={ganador.puesto ?? 1} tam="sm" />
                 <span className="shrink-0 text-sm font-bold text-gold">{tituloLugar(ultima, ganador.puesto ?? 1)}</span>
                 <span className="min-w-0 truncate font-semibold text-ink">
                   {ejemplarGanador && esDeNinos(ultima)

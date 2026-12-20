@@ -191,6 +191,40 @@ export function tituloLugar(c: ClaseVivo, puesto: number): string {
   return `${puesto}.º`
 }
 
+/** Colores de los lazos de premiación, en hexadecimal. */
+export const COLOR_LAZO = {
+  azul: '#1d4ed8',
+  rojo: '#dc2626',
+  amarillo: '#facc15',
+  verde: '#16a34a',
+  blanco: '#f8fafc',
+} as const
+export type ColorLazo = keyof typeof COLOR_LAZO
+
+/** Lazo de cada lugar en una categoría: 1 azul, 2 rojo, 3 amarillo, 4 verde, 5 blanco. */
+const LAZO_CATEGORIA: ColorLazo[][] = [[], ['azul'], ['rojo'], ['amarillo'], ['verde'], ['blanco']]
+/** En el gran campeonato: campeón azul y rojo, reservado rojo y azul, finalistas azul, rojo, amarillo y verde. */
+const LAZO_CAMPEONATO: ColorLazo[][] = [[], ['azul', 'rojo'], ['rojo', 'azul'], ['azul'], ['rojo'], ['amarillo'], ['verde']]
+
+/** Colores del lazo de un puesto (1 = primero). Vacío si ese puesto no lleva lazo. */
+export function lazoDe(c: ClaseVivo, puesto: number): ColorLazo[] {
+  return (c.esGranCampeonato ? LAZO_CAMPEONATO : LAZO_CATEGORIA)[puesto] ?? []
+}
+
+/** Etiqueta corta del puesto para la insignia: «1» o, en el campeonato, «GC», «R», «F1»… */
+export function lugarCorto(c: ClaseVivo, puesto: number): string {
+  if (!c.esGranCampeonato) return String(puesto)
+  return puesto === 1 ? 'GC' : puesto === 2 ? 'R' : `F${puesto - 2}`
+}
+
+/** Puesto (1 = primero) que corresponde a un lugar escrito en la libreta. */
+export function puestoDeLibreta(c: ClaseVivo, lugar: string): number {
+  if (!c.esGranCampeonato) return Number(lugar)
+  if (lugar === 'GC') return 1
+  if (lugar === 'GCR') return 2
+  return Number(lugar) + 2
+}
+
 /** Lo que escribió un juez en su libreta, corto para la tabla. */
 export function celdaVoto(c: ClaseVivo, valor: number | null): string {
   if (valor == null) return ''
