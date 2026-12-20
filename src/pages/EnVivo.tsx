@@ -13,11 +13,12 @@ import {
   eventoDeCategoria,
   libretaDe,
   resultadoDe,
-  tituloLugar,
+  puestoDeLibreta,
   type ClaseVivo,
   type EjemplarVivo,
   type EnVivo as DatosEnVivo,
 } from '../lib/enVivo'
+import { LazoLugar } from '../components/LazoLugar'
 
 /** Cada cuánto se vuelve a leer la competencia. */
 const REFRESCO_MS = 5000
@@ -412,8 +413,8 @@ function Libreta({ clase, juez, estilo, ninos }: { clase: ClaseVivo; juez: numbe
       ) : (
         <ol className="mt-2 space-y-1.5">
           {filas.map((f) => (
-            <li key={f.lugar} className="flex items-baseline gap-2 text-sm">
-              <span className="w-9 shrink-0 font-semibold text-ink">{etiquetaLugarLibreta(clase, f.lugar)}</span>
+            <li key={f.lugar} className="flex items-center gap-2 text-sm">
+              <LazoLugar clase={clase} puesto={puestoDeLibreta(clase, f.lugar)} texto={etiquetaLugarLibreta(clase, f.lugar)} tam="sm" />
               {f.ejemplar ? (
                 <span className="min-w-0 break-words">
                   <span className="mr-1.5 font-mono text-gold">#{f.ejemplar.numero}</span>
@@ -518,12 +519,11 @@ function TablaVotos({ clase, estilo, compacta = false }: { clase: ClaseVivo; est
         <tbody>
           {filas.map((f) => {
             const e = ejemplar(f.numero)
-            const podio = f.puesto != null && f.puesto <= 3
             return (
               <tr key={f.numero} className={`border-t border-border/70 ${f.puesto === 1 ? 'bg-gold/10' : ''}`}>
                 <td className="whitespace-nowrap px-2 py-2.5 sm:px-3 align-middle">
                   {f.puesto != null ? (
-                    <span className={`font-semibold ${podio ? 'text-gold' : 'text-ink'}`}>{tituloLugar(clase, f.puesto)}</span>
+                    <LazoLugar clase={clase} puesto={f.puesto} tam="sm" />
                   ) : (
                     <span className="text-muted">—</span>
                   )}
@@ -661,8 +661,6 @@ function Resultados({ datos }: { datos: DatosEnVivo }) {
   )
 }
 
-const MEDALLA = ['', 'bg-gold text-bg', 'bg-[#c9ced6] text-bg', 'bg-[#b07a45] text-bg']
-
 function Podio({ clase, max = Number.POSITIVE_INFINITY }: { clase: ClaseVivo; max?: number }) {
   const ninos = esDeNinos(clase)
   const { filas } = resultadoDe(clase)
@@ -675,15 +673,7 @@ function Podio({ clase, max = Number.POSITIVE_INFINITY }: { clase: ClaseVivo; ma
         const p = f.puesto ?? 0
         return (
           <li key={f.numero} className="flex items-center gap-3">
-            <span
-              className={[
-                'inline-flex h-8 min-w-8 shrink-0 items-center justify-center rounded-full px-2 text-sm font-bold',
-                MEDALLA[p] ?? 'border border-border text-muted',
-              ].join(' ')}
-              title={tituloLugar(clase, p)}
-            >
-              {clase.esGranCampeonato ? (p === 1 ? 'GC' : p === 2 ? 'R' : `F${p - 2}`) : p}
-            </span>
+            <LazoLugar clase={clase} puesto={p} />
             <span className="font-mono text-sm text-gold">#{f.numero}</span>
             {e ? <Nombres e={e} ninos={ninos} /> : <span className="text-ink">{formatNombre(f.nombre)}</span>}
             {f.total != null && <span className="ml-auto shrink-0 font-mono text-xs text-muted">suma {f.total}</span>}
