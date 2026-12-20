@@ -445,7 +445,17 @@ function NumeroInsignia({ numero, grande = false }: { numero: number; grande?: b
   )
 }
 
-function Nombres({ e, ninos, envolver = false }: { e: EjemplarVivo; ninos: boolean; envolver?: boolean }) {
+function Nombres({
+  e,
+  ninos,
+  envolver = false,
+  detalleSoloAncho = false,
+}: {
+  e: EjemplarVivo
+  ninos: boolean
+  envolver?: boolean
+  detalleSoloAncho?: boolean
+}) {
   const principal = ninos ? formatNombre(e.montador) : formatNombre(e.nombre)
   const detalle = ninos
     ? `en ${formatNombre(e.nombre)}`
@@ -455,7 +465,11 @@ function Nombres({ e, ninos, envolver = false }: { e: EjemplarVivo; ninos: boole
   return (
     <span className="min-w-0">
       <span className={`block font-semibold text-ink ${envolver ? 'break-words leading-snug' : 'truncate'}`}>{principal}</span>
-      {detalle && <span className={`typo-caption block ${envolver ? 'break-words' : 'truncate'}`}>{detalle}</span>}
+      {detalle && (
+        <span className={`typo-caption ${detalleSoloAncho ? 'hidden sm:block' : 'block'} ${envolver ? 'break-words' : 'truncate'}`}>
+          {detalle}
+        </span>
+      )}
     </span>
   )
 }
@@ -497,13 +511,13 @@ function TablaVotos({ clase, estilo, compacta = false }: { clase: ClaseVivo; est
 
   return (
     <div className="overflow-x-auto rounded-[10px] border border-border">
-      <table className="w-full min-w-[19rem] border-collapse text-sm">
+      <table className="w-full border-collapse text-sm">
         <thead>
           <tr className="bg-surface-elevated/70 text-left">
-            <th className="typo-label px-2 py-2.5 sm:px-3">Lugar</th>
-            <th className="typo-label px-2 py-2.5 sm:px-3">Ejemplar</th>
+            <th className="typo-label px-1.5 py-2.5 sm:px-3">Lugar</th>
+            <th className="typo-label px-1.5 py-2.5 sm:px-3">Ejemplar</th>
             {clase.jueces.map((j) => (
-              <th key={j} className="typo-label px-2 py-2.5 text-center">
+              <th key={j} className="typo-label px-1 py-2.5 text-center sm:px-2">
                 {compacta ? (
                   `J${etiquetaJuez(j, estilo)}`
                 ) : (
@@ -514,7 +528,7 @@ function TablaVotos({ clase, estilo, compacta = false }: { clase: ClaseVivo; est
                 )}
               </th>
             ))}
-            <th className="typo-label px-2 py-2.5 sm:px-3 text-center">Suma</th>
+            <th className="typo-label px-1.5 py-2.5 text-center sm:px-3">Suma</th>
           </tr>
         </thead>
         <tbody>
@@ -522,24 +536,33 @@ function TablaVotos({ clase, estilo, compacta = false }: { clase: ClaseVivo; est
             const e = ejemplar(f.numero)
             return (
               <tr key={f.numero} className={`border-t border-border/70 ${f.puesto === 1 ? 'bg-gold/10' : ''}`}>
-                <td className="whitespace-nowrap px-2 py-2.5 sm:px-3 align-middle">
+                <td className="whitespace-nowrap px-1.5 py-2.5 align-middle sm:px-3">
                   {f.puesto != null ? (
                     <LazoLugar clase={clase} puesto={f.puesto} tam="sm" />
                   ) : (
                     <span className="text-muted">—</span>
                   )}
                 </td>
-                <td className="px-2 py-2.5 sm:px-3">
+                <td className="px-1.5 py-2.5 sm:px-3">
                   <span className="flex items-center gap-2 sm:gap-2.5">
-                    <NumeroInsignia numero={f.numero} />
-                    {e ? <Nombres e={e} ninos={ninos} envolver /> : <span className="break-words">{formatNombre(f.nombre)}</span>}
+                    <span className="hidden sm:inline-flex">
+                      <NumeroInsignia numero={f.numero} />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block font-mono text-xs font-bold text-gold sm:hidden">#{f.numero}</span>
+                      {e ? (
+                        <Nombres e={e} ninos={ninos} envolver detalleSoloAncho />
+                      ) : (
+                        <span className="break-words">{formatNombre(f.nombre)}</span>
+                      )}
+                    </span>
                   </span>
                 </td>
                 {f.porJuez.map((valor, i) => {
                   const juez = clase.jueces[i]
                   const pendiente = clase.fase === 'votacion' && !clase.finalizados.includes(juez)
                   return (
-                    <td key={juez} className="px-2 py-2.5 text-center font-mono text-base">
+                    <td key={juez} className="px-1 py-2.5 text-center font-mono text-base sm:px-2">
                       {pendiente ? (
                         <span className="text-muted">…</span>
                       ) : valor == null ? (
@@ -552,7 +575,7 @@ function TablaVotos({ clase, estilo, compacta = false }: { clase: ClaseVivo; est
                     </td>
                   )
                 })}
-                <td className="px-2 py-2.5 sm:px-3 text-center font-mono text-base font-semibold text-ink">
+                <td className="px-1.5 py-2.5 text-center font-mono text-base font-semibold text-ink sm:px-3">
                   {conLugares && f.total != null ? f.total : '—'}
                 </td>
               </tr>
@@ -712,14 +735,15 @@ function TarjetaResultado({ clase, estilo }: { clase: ClaseVivo; estilo: EstiloJ
         )}
       </div>
       {clase.votos.length > 0 && (
-        <div className="border-t border-border px-5 py-3">
+        <div className="border-t border-border px-3 py-3 sm:px-5">
           <button
             type="button"
             onClick={() => setAbierta((v) => !v)}
-            className="text-sm font-medium text-gold hover:text-gold-soft"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[10px] border border-gold/50 bg-gold/10 px-4 text-sm font-semibold text-gold active:bg-gold/20 sm:w-auto sm:hover:bg-gold/15"
             aria-expanded={abierta}
           >
             {abierta ? 'Ocultar votos de los jueces' : 'Ver votos de cada juez'}
+            <span aria-hidden="true" className={`transition-transform ${abierta ? 'rotate-180' : ''}`}>▾</span>
           </button>
           {abierta && (
             <div className="mt-3">
