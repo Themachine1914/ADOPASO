@@ -239,8 +239,8 @@ export function GanadoresCompetencia({
         <div>
           <h2 className="typo-section">Ganadores y puntos</h2>
           <p className="typo-meta mt-1">
-            Lo que va quedando en cada categoría y campeonato finalizado, con los puntos del ranking: 1.º 10, 2.º 7 y 3.º 5;
-            en el gran campeonato 40, 30, 20, 15, 10 y 5.{' '}
+            Lo que va quedando en cada categoría y campeonato finalizado, con los puntos del ranking: 1.º 25, 2.º 20, 3.º 15, 4.º 10 y 5.º 5;
+            en el gran campeonato 50, 45, 40, 35, 30 y 25.{' '}
             {sincronizada ? 'Estos resultados ya están en el ranking.' : 'Todavía no están en el ranking: pasan al sincronizar en «Resultados».'}
           </p>
         </div>
