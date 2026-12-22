@@ -374,7 +374,7 @@ export const GUIA: CategoriaGuia[] = [
           'La clase se marca sola con la edad que tendrá ese día. Puede cambiarla si hace falta. Elija el caballo.',
           'Marque «Pagó la inscripción» si ya pagó y pulse «Inscribir».',
         ],
-        nota: 'La clase se numera, se juzga en vivo, a mano o digitando resultados, igual que las de caballos. Los puntos (1.º 25, 2.º 20, 3.º 15, 4.º 10 y 5.º 5) son solo del niño o de la niña. El caballo, el propietario y el criador quedan en cero, y la clase no entra al gran campeonato. Un mismo niño o niña no puede salir dos veces en la misma clase.',
+        nota: 'La clase se numera, se juzga en vivo, a mano o digitando resultados, igual que las de caballos. Los puntos (1.º 10, 2.º 8, 3.º 6, 4.º 4 y 5.º 2) son solo del niño o de la niña. El caballo, el propietario y el criador quedan en cero, y la clase no entra al gran campeonato. Un mismo niño o niña no puede salir dos veces en la misma clase.',
       },
       {
         pregunta: '3. ¿Cómo cierro la inscripción y numero los caballos?',
@@ -502,7 +502,7 @@ export const GUIA: CategoriaGuia[] = [
           'En vivo: la mesa técnica, en su pantalla, pulsa «Votar» cuando esa clase va a la pista. Los jueces eligen gran campeón, gran campeón reservado y primer a cuarto finalista. Quedan dos caballos sin premio.',
           'A mano: en «Gran campeonato» pulse «Anotar a mano» y luego «Empezar». Una sola persona anota la libreta de cada juez y el cierre. Esa misma pantalla sirve durante la competencia y cuando ya pasó.',
           'Gana la suma más baja. El 0 es el primer lugar y el 1 el segundo. Si solo hay dos ejemplares, se vota nada más el 0 y el 1. Si hay más, el siguiente lugar es 2, y así hasta el 5. Si un juez no contempló un lugar, marque «No contempló»: ese juez no suma y el caballo no lleva nada de esa libreta. Si el juez sí llenó todos los lugares con números, quien no fue votado cuenta un lugar peor que el último votado.',
-          'Al sincronizar, esos premios valen 50, 45, 40, 35, 30 y 25 puntos, iguales para el caballo, el criador y el exhibidor. El gran campeón queda marcado como campeón.',
+          'Al sincronizar, esos premios valen 40, 30, 20, 15, 10 y 5 puntos, iguales para el caballo, el criador y el exhibidor. El gran campeón queda marcado como campeón.',
         ],
         nota: 'Si la mesa ya abrió el gran campeonato en vivo, no se puede capturar a mano, y al revés. Reabrir una categoría que ya alimentó el gran campeonato lo saca de la lista solo mientras ese gran campeonato no haya empezado. El tercer puesto de una categoría no clasifica. Los grupos de 48 meses o menos no entran.',
       },
@@ -515,7 +515,7 @@ export const GUIA: CategoriaGuia[] = [
         pregunta: '5. ¿Cómo paso los resultados al ranking?',
         pasos: [
           'Cuando la mesa técnica cierre todas las categorías, abra la competencia y baje a «Resultados».',
-          'Revise cada categoría: puesto, número, caballo, propietario, criador, montador y puntos (1.º 25, 2.º 20, 3.º 15, 4.º 10 y 5.º 5). Lea los avisos: categorías sin cerrar, categorías sin ganador o premiados sin montador.',
+          'Revise cada categoría: puesto, número, caballo, propietario, criador, montador y puntos (1.º 10, 2.º 8, 3.º 6, 4.º 4 y 5.º 2). Lea los avisos: categorías sin cerrar, categorías sin ganador o premiados sin montador.',
           'Si todo está bien, pulse «Sincronizar con el ranking» y confirme.',
           'Los resultados pasan a «Resultados» y al ranking público: caballos, expositores, criadores y montadores. En jinetes y amazonas, los puntos van solo a esa persona, en su clase. En ratificación de fuera de concurso todos quedan en cero. La competencia queda finalizada.',
         ],
